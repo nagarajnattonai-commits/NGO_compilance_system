@@ -106,6 +106,14 @@ def ensure_organization(db) -> Organization:
     return org
 
 
+def ensure_compliance_plan(db) -> None:
+    """Generate the test organization's compliance calendar so every role has work to look at."""
+    from .main import generate_compliance_plan
+    from .models import Compliance
+    if not db.scalar(select(Compliance.id).where(Compliance.organization_id == ORG_ID).limit(1)):
+        generate_compliance_plan(db, TENANT_ID, db.get(Organization, ORG_ID))
+
+
 def ensure_donations(db, admin: User, contributor: User) -> None:
     if db.scalar(select(Donor.id).where(Donor.organization_id == ORG_ID).limit(1)):
         return
@@ -198,6 +206,7 @@ def run(output: Path, reset: bool) -> list[tuple[str, str, str | None, str]]:
                                               access_role=access_role, granted_by=users["admin"].id))
                 else:
                     grant.access_role, grant.status = access_role, "ACTIVE"
+        ensure_compliance_plan(db)
         ensure_donations(db, users["admin"], users["contributor"])
         ensure_csr(db, users["admin"], users["csr"])
         db.commit()

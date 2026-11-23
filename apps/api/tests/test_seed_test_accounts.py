@@ -32,9 +32,16 @@ def test_seed_creates_every_account_type_and_test_organization(tmp_path, monkeyp
             client.cookies.clear()
             response = client.post("/api/v1/auth/login", headers=HEADERS, json={"email": email, "password": password})
             assert response.status_code == 200, (key, response.text)
+            profile = client.get("/api/v1/me/access")
+            assert profile.status_code == 200, profile.text
+            expected = {"admin": "ADMIN", "operator": "ADMIN", "manager": "MANAGER", "contributor": "CONTRIBUTOR",
+                        "viewer": "VIEWER", "consultant": "CONSULTANT", "csr": "CSR_PARTNER"}[key]
+            assert profile.json()["persona"] == expected, (key, profile.json())
             donations = client.get("/api/v1/donations", params={"organization_id": ORG_ID})
             assert donations.status_code == 200, (key, donations.text)
             assert {row["status"] for row in donations.json()} >= {"DRAFT", "CONFIRMED"}
+            compliances = client.get("/api/v1/compliances")
+            assert compliances.status_code == 200 and any(row["organization_id"] == ORG_ID for row in compliances.json()), key
             if key == "viewer":
                 assert client.post("/api/v1/donations/donors", headers=HEADERS, json={"organization_id": ORG_ID, "name": "Nope"}).status_code == 403
             if key == "csr":

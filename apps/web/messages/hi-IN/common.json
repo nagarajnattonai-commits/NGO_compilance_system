@@ -712,6 +712,14 @@
       "inAppAlwaysOn": "हमेशा चालू, ताकि हर अलर्ट वर्कस्पेस इतिहास में रहे।",
       "mandatoryEmail": "सभी सदस्यों के लिए ईमेल अनिवार्य करें",
       "mandatoryWhatsapp": "सभी सदस्यों के लिए WhatsApp अनिवार्य करें"
+    },
+    "personas": {
+      "ADMIN": "वर्कस्पेस प्रशासक",
+      "CONSULTANT": "सलाहकार",
+      "MANAGER": "संगठन प्रबंधक",
+      "CONTRIBUTOR": "योगदानकर्ता",
+      "VIEWER": "केवल देखने वाला",
+      "CSR_PARTNER": "CSR साझेदार"
     }
   }
 }

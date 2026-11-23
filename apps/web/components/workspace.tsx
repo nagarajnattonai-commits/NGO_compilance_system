@@ -67,6 +67,7 @@ import {
   loadEligibleAssignees,
   loadNotificationPolicy,
   loadNotificationPreference,
+  loadAccessProfile,
   saveNotificationPolicy,
   loadTaskAttachments,
   loadTaskComments,
@@ -124,6 +125,7 @@ import { TenantSubscription } from "@/components/subscriptions";
 import ComplianceAssistant from "@/components/compliance-assistant";
 import PortfolioManagement from "@/components/portfolio-management";
 import BulkImport from "@/components/bulk-import";
+import { landingView, personaAllows, type AccessProfile } from "@/lib/access";
 import CsrManagement from "@/components/csr-management";
 
 import { isOpenCompliance } from "@/lib/compliance-states";
@@ -296,6 +298,7 @@ export default function ComplianceApp({
     "guide" | "help" | "settings" | "notifications" | null
   >(null);
   const [defaultLeadDays, setDefaultLeadDays] = useState(7);
+  const [access, setAccess] = useState<AccessProfile | null>(null);
   const [toast, setToast] = useState("");
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [compliances, setCompliances] = useState<Compliance[]>([]);
@@ -354,6 +357,13 @@ export default function ComplianceApp({
       )
       .finally(() => setLoading(false));
     if (!platformAdmin) {
+      loadAccessProfile()
+        .then((profile) => {
+          setAccess(profile);
+          // Each kind of user opens on their own home: consultants on the portfolio, CSR partners on CSR.
+          setView((current) => (!personaAllows(profile, current) || current === "overview" ? (landingView(profile) as View) : current));
+        })
+        .catch(() => { /* Without a profile the existing role-based menu applies. */ });
       loadNotificationPreference()
         .then((preference) => setDefaultLeadDays(preference.default_lead_days ?? 7))
         .catch(() => { /* The 7-day default applies until preferences load. */ });
@@ -382,6 +392,7 @@ export default function ComplianceApp({
   const unread = notifications.filter((item) => !item.is_read).length;
 
   function go(next: View) {
+    if (!platformAdmin && !personaAllows(access, next)) return;
     if (view === "whiteLabel" && brandDirty && !window.confirm(tBrand("unsavedConfirm"))) return;
     setView(next);
     setSearchTarget(null);
@@ -513,6 +524,7 @@ export default function ComplianceApp({
                   item.id === "csr" ? subscription?.feature_access?.csr_partner_management === true :
                     !["operations", "administration", "localization", "whiteLabel"].includes(item.id) || user.role === "ADMIN",
               )
+              .filter((item) => platformAdmin || personaAllows(access, item.id))
               .map(({ id, labelKey, icon: Icon }) => (
                 <button
                   key={id}
@@ -574,7 +586,7 @@ export default function ComplianceApp({
             <Avatar name={user.name} />
             <div>
               <strong>{user.name}</strong>
-              <small>{localizedRole(user.role, uiText)}</small>
+              <small>{access && access.persona !== "STAFF" ? tCommon(`personas.${access.persona}`) : localizedRole(user.role, uiText)}</small>
             </div>
           </div>
           <div className="sidebar-account-links">
@@ -722,6 +734,7 @@ export default function ComplianceApp({
               toggleTask={toggleTask}
               setShowNew={setShowNew}
               openUpload={openUpload}
+              canWrite={access ? access.can_write : user.role !== "VIEWER"}
               onSelectCompliance={(id) => {
                 const item = scopedCompliances.find((compliance) => compliance.id === id);
                 if (item) setSelectedCompliance(item);
@@ -1054,7 +1067,9 @@ function Overview({
   openUpload,
   organizationId,
   onSelectCompliance,
+  canWrite = true,
 }: {
+  canWrite?: boolean;
   compliances: Compliance[];
   tasks: ComplianceTask[];
   audits: AuditEvent[];
@@ -1085,7 +1100,7 @@ function Overview({
           useCurrentUser().role === "ADMIN" ? t("adminTitle") : t("teamTitle")
         }
         text={orgName ? `${t("totalCompliances")}: ${orgName}` : t("welcome")}
-        action={
+        action={canWrite ? (
           <div className="heading-actions">
             <button className="button secondary" onClick={openUpload}>
               <Upload size={16} />
@@ -1096,7 +1111,7 @@ function Overview({
               {t("addCompliance")}
             </button>
           </div>
-        }
+        ) : undefined}
       />
       <ManagementDashboard organizationId={organizationId} onSelectCompliance={onSelectCompliance} />
       <section className="card admin-notice">

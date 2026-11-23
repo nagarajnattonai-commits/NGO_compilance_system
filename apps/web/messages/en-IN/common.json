@@ -712,6 +712,14 @@
       "inAppAlwaysOn": "Always on, so every alert stays in the workspace history.",
       "mandatoryEmail": "Require email for all members",
       "mandatoryWhatsapp": "Require WhatsApp for all members"
+    },
+    "personas": {
+      "ADMIN": "Workspace administrator",
+      "CONSULTANT": "Consultant",
+      "MANAGER": "Organization manager",
+      "CONTRIBUTOR": "Contributor",
+      "VIEWER": "Read-only viewer",
+      "CSR_PARTNER": "CSR partner"
     }
   }
 }

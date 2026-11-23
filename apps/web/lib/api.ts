@@ -1,4 +1,5 @@
 import { apiRequest } from "./http";
+import type { AccessProfile } from "./access";
 import type { AiConversation, AiMessage, AssistantAnswer, AuditEvent, Compliance, ComplianceComment, ComplianceDefinition, ComplianceDocument, ComplianceTask, DocumentVersion, EligibleAssignee, IntegrationConnection, LocalizationSettings, Membership, Notification, NotificationPreference, Organization, OrganizationAccess, PortfolioRecord, Subscription, TaskAttachment, TaskComment, TenantLocale, TranslationOverride, UserPreference } from "./types";
 
 export type ComplianceCreateInput = Pick<
@@ -92,3 +93,7 @@ export const updateTenantLocales = (payload: Array<Pick<TenantLocale, "locale_co
 export const loadTranslationOverrides = (locale?: string) => apiRequest<TranslationOverride[]>(`/localization/overrides${locale ? `?locale_code=${encodeURIComponent(locale)}` : ""}`);
 export const saveTranslationOverride = (payload: { locale_code: string; translation_key: string; translation_value: string }) => apiRequest<TranslationOverride>("/localization/overrides", "PUT", payload);
 export const deleteTranslationOverride = (id: string) => apiRequest<void>(`/localization/overrides/${id}`, "DELETE");
+
+export function loadAccessProfile() {
+  return apiRequest<AccessProfile>("/me/access");
+}

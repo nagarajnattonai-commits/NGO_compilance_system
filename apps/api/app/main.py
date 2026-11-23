@@ -107,6 +107,7 @@ from .phase20_api import router as phase20_router
 from .document_intelligence_api import router as document_intelligence_router
 from .csr_api import router as csr_router
 from .donation_api import router as donation_router
+from .access_profile import router as access_router
 from .communication_api import router as communication_router
 from .production_security import (BoundedSensitiveBody, limit_expensive, ready_database, security_headers,
                                   build_metadata, validate_production_configuration, validate_production_schema)
@@ -176,6 +177,7 @@ app.include_router(phase20_router)
 app.include_router(document_intelligence_router)
 app.include_router(csr_router)
 app.include_router(donation_router)
+app.include_router(access_router)
 app.include_router(communication_router)
 app.add_middleware(DocumentUploadLimit)
 
