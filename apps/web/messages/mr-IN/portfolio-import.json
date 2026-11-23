@@ -16,7 +16,7 @@
       "ORGANIZATIONS": "संस्था / NGO ग्राहक",
       "REGISTRATIONS": "नोंदणी माहिती",
       "INVITATIONS": "ग्राहक आमंत्रणे",
-      "TASK_ASSIGNMENTS": "कामांच्या नियुक्त्या"
+      "TASK_ASSIGNMENTS": "कामांच्या नियुक्त्या", "DONATIONS": "देणग्या (मसुदा म्हणून जतन होतात)"
     },
     "file": "CSV किंवा XLSX फाइल",
     "downloadTemplate": "CSV नमुना डाउनलोड करा",

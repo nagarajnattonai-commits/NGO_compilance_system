@@ -24,6 +24,7 @@ from .organization_profile import DetailsInput, RegistrationInput
 from .phase20_models import ImportJob, ImportRowResult, utcnow
 from .phase8_api import notify_task
 from .phase8_models import OrganizationAccess
+from . import donation_import
 from .schemas import MembershipCreate, OrganizationCreate
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -51,6 +52,10 @@ FIELDS = {
     "TASK_ASSIGNMENTS": {
         "required": ("task_id", "assignee_email"),
         "optional": (),
+    },
+    "DONATIONS": {
+        "required": donation_import.REQUIRED,
+        "optional": donation_import.OPTIONAL,
     },
 }
 
@@ -203,6 +208,7 @@ def template_csv(import_type: str) -> str:
         "REGISTRATIONS": ("organization-id", "80G", "ACTIVE"),
         "INVITATIONS": ("organization-id", "Client User", "client@example.test", "VIEWER"),
         "TASK_ASSIGNMENTS": ("task-id", "consultant@example.test"),
+        "DONATIONS": donation_import.EXAMPLE,
     }
     output = io.StringIO(newline="")
     writer = csv.writer(output)
@@ -337,6 +343,9 @@ def validate_job(db, tenant_id: str, actor, job: ImportJob, mapping: dict[str, s
         Membership.tenant_id == tenant_id, Membership.status != "INACTIVE",
     )).all())
     seen_identifiers: set[tuple[str, str]] = set()
+    seen_donations: set[tuple] = set()
+    if job.import_type == "DONATIONS":
+        donation_import.ensure_enabled(db, tenant_id)
     valid_count = invalid_count = warning_count = 0
     for row in source_rows:
         source = json.loads(row.source_json)
@@ -389,6 +398,10 @@ def validate_job(db, tenant_id: str, actor, job: ImportJob, mapping: dict[str, s
                 RegistrationInput.model_validate(_registration_payload(values))
                 if organization and (organization.id, values.get("kind")) in existing_registration_keys:
                     warnings.append({"field": "kind", "message": "Registration already exists and will be mapped without overwrite"})
+            elif job.import_type == "DONATIONS":
+                if action and action not in {"CREATE", "SKIP"}:
+                    errors.append({"field": "resolution", "message": "Donation rows can only be created or skipped"})
+                donation_import.validate_row(db, tenant_id, values, errors, warnings, organizations_by_id, seen_donations)
             elif job.import_type == "INVITATIONS":
                 organization = organizations_by_id.get(values.get("organization_id", ""))
                 if not organization:
@@ -505,6 +518,8 @@ def _apply_row(db, tenant_id: str, actor, job: ImportJob, row: ImportRowResult,
         entity = OrganizationRegistration(tenant_id=tenant_id, organization_id=values["organization_id"], **registration.model_dump())
         db.add(entity); db.flush()
         return "CREATED", entity.id
+    if job.import_type == "DONATIONS":
+        return donation_import.apply_row(db, tenant_id, actor, values, authorized_organization_ids)
     if job.import_type == "INVITATIONS":
         payload = MembershipCreate.model_validate(values)
         if not payload.organization_id or payload.organization_id not in authorized_organization_ids:

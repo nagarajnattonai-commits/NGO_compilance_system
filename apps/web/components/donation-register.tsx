@@ -136,6 +136,7 @@ export default function DonationRegister({ organizationId, user, documents }: { 
         <div className="organization-actions"><button className="button primary" disabled={busy}>{t("recordDonation")}</button></div>
       </form>}
       {canWrite && !donors.length && <p>{t("addDonorFirst")}</p>}
+      {admin && <p className="muted">{t("importHint")}</p>}
       <div className="report-table-scroll"><table className="report-table"><thead><tr><th>{t("receivedOn")}</th><th>{t("donor")}</th><th>{t("amount")}</th><th>{t("mode")}</th><th>{t("status")}</th><th>{t("receipt")}</th><th>{t("checks")}</th><th>{t("actions")}</th></tr></thead>
         <tbody>{donations.map((item) => <tr key={item.id}>
           <td>{formatShortDate(item.received_on)}</td>
