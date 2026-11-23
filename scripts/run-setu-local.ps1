@@ -31,11 +31,17 @@ Write-Host "Installing web dependencies ..."
 Set-Location "$target\apps\web"
 npm.cmd install
 
+Write-Host "Creating the test organization and test accounts ..."
+$accounts = "$target\dev-test-accounts.txt"
+Set-Location "$target\apps\api"
+$env:APP_ENV = "development"
+.\.venv\Scripts\python.exe -m app.seed_test_accounts --output $accounts
+
 # Development mode: SQLite database in apps\api, demo organizations seeded, no real email or WhatsApp.
 # Emails (sign-up verification, password reset) are saved as files in the outbox folder instead of being sent.
 $outbox = "$target\dev-outbox"
 New-Item -ItemType Directory -Force -Path $outbox | Out-Null
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$target\apps\api'; `$env:APP_ENV='development'; `$env:DEV_EMAIL_OUTBOX_DIR='$outbox'; .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$target\apps\api'; `$env:APP_ENV='development'; `$env:DEV_EMAIL_OUTBOX_DIR='$outbox'; `$env:PLATFORM_ADMIN_EMAILS='operator@setu.test'; .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000"
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$target\apps\web'; npm.cmd run dev"
 
 Write-Host "Waiting for the web app to start ..."
@@ -46,4 +52,6 @@ Start-Process "http://localhost:3000/signup"
 Write-Host "Setu is running. Web: http://localhost:3000  API docs: http://127.0.0.1:8000/docs"
 Write-Host "Verification and password-reset emails are saved in $outbox - open the newest file and click its link."
 Start-Process explorer.exe $outbox
+Start-Process notepad.exe $accounts
+Write-Host "Test account sign-ins are listed in $accounts"
 Write-Host "Close the two new PowerShell windows to stop it."

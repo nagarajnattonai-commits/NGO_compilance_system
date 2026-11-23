@@ -23,3 +23,7 @@ deploy/.env.white-label
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Local development only
+dev-test-accounts.txt
+dev-outbox/
