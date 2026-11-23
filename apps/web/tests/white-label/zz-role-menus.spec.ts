@@ -8,8 +8,8 @@ const python = process.env.API_PYTHON || path.resolve(process.platform === "win3
 const expected: Record<string, { label: string; show: string[]; hide: string[]; landing: string }> = {
   admin: { label: "Workspace administrator", show: ["Dashboard", "Administration", "NGO operations", "Integrations"], hide: [], landing: "Admin Dashboard" },
   manager: { label: "Organization manager", show: ["Dashboard", "Compliance", "Tasks", "Reports"], hide: ["Administration", "Integrations", "CSR partners"], landing: "Team Dashboard" },
-  contributor: { label: "Contributor", show: ["Dashboard", "Compliance", "Tasks", "Documents"], hide: ["Reports", "Administration", "Impact modules"], landing: "Team Dashboard" },
-  viewer: { label: "Read-only viewer", show: ["Dashboard", "Compliance", "Reports"], hide: ["Tasks", "Administration", "Assistant"], landing: "Team Dashboard" },
+  contributor: { label: "Contributor", show: ["Dashboard", "Compliance", "Tasks", "Documents", "Impact modules"], hide: ["Reports", "Administration", "Integrations"], landing: "Team Dashboard" },
+  viewer: { label: "Read-only viewer", show: ["Dashboard", "Compliance", "Reports", "Impact modules"], hide: ["Tasks", "Administration", "Assistant"], landing: "Team Dashboard" },
   consultant: { label: "Consultant", show: ["Portfolio", "Dashboard", "Compliance"], hide: ["Administration", "CSR partners"], landing: "" },
   csr: { label: "CSR partner", show: ["CSR partners", "Documents"], hide: ["Dashboard", "Compliance", "Tasks", "Administration"], landing: "" },
 };

@@ -15,8 +15,9 @@ export const PERSONA_VIEWS: Record<Persona, string[] | "all"> = {
   STAFF: STAFF_VIEWS,
   CONSULTANT: ["portfolio", "overview", "compliance", "tasks", "calendar", "documents", "reports", "programmes", "assistant"],
   MANAGER: ["overview", "compliance", "tasks", "calendar", "documents", "reports", "programmes", "assistant"],
-  CONTRIBUTOR: ["overview", "compliance", "tasks", "calendar", "documents", "assistant"],
-  VIEWER: ["overview", "compliance", "calendar", "documents", "reports"],
+  CONTRIBUTOR: ["overview", "compliance", "tasks", "calendar", "documents", "programmes", "assistant"],
+  // Read-only users keep the sections they can read (screens hide edit actions); they lose work queues and tools.
+  VIEWER: ["overview", "csr", "compliance", "calendar", "documents", "reports", "programmes"],
   CSR_PARTNER: ["csr", "documents"],
 };
 
