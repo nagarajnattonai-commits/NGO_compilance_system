@@ -107,7 +107,7 @@
       "unverified": "Verify your email before signing in. You can request a new link.",
       "rate": "Too many attempts. Please try again later.",
       "credentials": "Invalid email or password.",
-      "admin": "You do not have Platform Administrator access.",
+      "admin": "You do not have Platform Administrator access. Workspace administrators sign in on the main sign-in page.",
       "denied": "You do not have permission to access this area.",
       "link": "This link is missing, expired or already used. Request a new link.",
       "duplicate": "Unable to create this account. Try signing in or recovering your password.",
