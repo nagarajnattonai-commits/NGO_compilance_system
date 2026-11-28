@@ -125,6 +125,8 @@ async def lifespan(_: FastAPI):
         add_phase28_columns(engine)  # idempotent; adds new columns to existing development databases
         from .migrate_phase29 import apply as add_phase29_tables
         add_phase29_tables(engine)  # idempotent; creates the donation register tables
+        from .migrate_phase31 import apply as add_phase31_columns
+        add_phase31_columns(engine)
         with SessionLocal() as db:
             seed_demo_data(db)
     yield

@@ -150,6 +150,12 @@
     "printReceipt": "Print receipt",
     "downloadWorksheet": "Download worksheet for the CA (CSV)",
     "worksheetHelp": "Includes full identity numbers, so only administrators can download it and each download is logged. It is a review worksheet, not the portal upload file.",
-    "importHint": "Have donations in Excel or Tally? Import a CSV file under Administration → Bulk import. Imported donations are saved as drafts for confirmation; write phone numbers without a leading +."
+    "importHint": "Have donations in Excel or Tally? Import a CSV file under Administration → Bulk import. Imported donations are saved as drafts for confirmation; write phone numbers without a leading +.",
+    "emailReceipt": "Email to donor",
+    "resendReceipt": "Send again",
+    "resendConfirm": "This receipt was already emailed to the donor. Send it again?",
+    "receiptEmailed": "Receipt emailed to the donor.",
+    "emailedOn": "Emailed {date}",
+    "noDonorEmail": "No donor email"
   }
 }

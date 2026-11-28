@@ -180,7 +180,8 @@ def run(output: Path, reset: bool) -> list[tuple[str, str, str | None, str]]:
     Base.metadata.create_all(engine)
     from .migrate_phase28 import apply as phase28
     from .migrate_phase29 import apply as phase29
-    phase28(engine); phase29(engine)
+    from .migrate_phase31 import apply as phase31
+    phase28(engine); phase29(engine); phase31(engine)
     with SessionLocal() as db:
         seed_demo_data(db)
         if not db.get(Workspace, TENANT_ID):

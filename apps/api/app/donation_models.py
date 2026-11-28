@@ -90,6 +90,9 @@ class DonationReceipt(Base):
     issued_on: Mapped[date] = mapped_column(Date)
     issued_by: Mapped[str] = mapped_column(String(120))
     document_id: Mapped[str | None] = mapped_column(ForeignKey("documents.id"), nullable=True)
+    emailed_to: Mapped[str] = mapped_column(String(200), default="")
+    emailed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    email_count: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

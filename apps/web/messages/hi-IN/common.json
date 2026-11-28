@@ -115,6 +115,7 @@
     "readOnly": "केवल-पढ़ने की पहुँच। बदलाव के लिए प्रशासक से संपर्क करें।",
     "items": "{count, plural, =0 {कोई मद नहीं} =1 {एक मद} other {# मद}}",
     "interface": {
+      "donationRegisterPointer": "यहां के दानदाता रिकॉर्ड विवरणात्मक नोट्स हैं। दान दर्ज करने, रसीद जारी करने और 80G विवरण तैयार करने के लिए किसी संगठन को खोलें और उसका दान टैब उपयोग करें।",
       "accountSecurity": "खाता सुरक्षा",
       "sessionsSecurityActivity": "सत्र और सुरक्षा गतिविधि",
       "signInTimesAreShownBelowDeviceAndLocationInformationIsNotAvailable": "साइन इन का समय नीचे है। डिवाइस और स्थान की जानकारी उपलब्ध नहीं है।",

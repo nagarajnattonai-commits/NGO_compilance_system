@@ -115,6 +115,7 @@
     "readOnly": "ಓದಲು ಮಾತ್ರ ಪ್ರವೇಶ. ಬದಲಾವಣೆಗಾಗಿ ನಿರ್ವಾಹಕರನ್ನು ಸಂಪರ್ಕಿಸಿ.",
     "items": "{count, plural, =0 {ಯಾವುದೇ ಅಂಶಗಳಿಲ್ಲ} =1 {ಒಂದು ಅಂಶ} other {# ಅಂಶಗಳು}}",
     "interface": {
+      "donationRegisterPointer": "ಇಲ್ಲಿನ ದಾನಿ ದಾಖಲೆಗಳು ವಿವರಣಾತ್ಮಕ ಟಿಪ್ಪಣಿಗಳು. ದೇಣಿಗೆಗಳನ್ನು ದಾಖಲಿಸಲು, ರಶೀದಿ ನೀಡಲು ಮತ್ತು 80G ವಿವರಣೆ ಸಿದ್ಧಪಡಿಸಲು ಸಂಸ್ಥೆಯನ್ನು ತೆರೆದು ಅದರ ದೇಣಿಗೆಗಳು ಟ್ಯಾಬ್ ಬಳಸಿ.",
       "accountSecurity": "ಖಾತೆ ಭದ್ರತೆ",
       "sessionsSecurityActivity": "ಸೆಷನ್‌ಗಳು ಮತ್ತು ಭದ್ರತಾ ಚಟುವಟಿಕೆ",
       "signInTimesAreShownBelowDeviceAndLocationInformationIsNotAvailable": "ಸೈನ್ ಇನ್ ಸಮಯಗಳು ಕೆಳಗಿವೆ. ಸಾಧನ ಮತ್ತು ಸ್ಥಳದ ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ.",

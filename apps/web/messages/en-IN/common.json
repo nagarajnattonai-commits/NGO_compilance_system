@@ -115,6 +115,7 @@
     "readOnly": "Read-only access. Contact your administrator if you need to make changes.",
     "items": "{count, plural, =0 {No items} =1 {One item} other {# items}}",
     "interface": {
+      "donationRegisterPointer": "Donor records here are descriptive notes. To record donations, issue receipts and prepare the 80G statement, open an organization and use its Donations tab.",
       "accountSecurity": "Account security",
       "sessionsSecurityActivity": "Sessions & security activity",
       "signInTimesAreShownBelowDeviceAndLocationInformationIsNotAvailable": "Sign-in times are shown below. Device and location information is not available.",

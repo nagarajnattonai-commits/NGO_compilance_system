@@ -115,6 +115,7 @@
     "readOnly": "केवळ-वाचन प्रवेश. बदलांसाठी प्रशासकाशी संपर्क करा.",
     "items": "{count, plural, =0 {कोणतेही घटक नाहीत} =1 {एक घटक} other {# घटक}}",
     "interface": {
+      "donationRegisterPointer": "येथील देणगीदार नोंदी वर्णनात्मक टिपा आहेत. देणग्या नोंदवण्यासाठी, पावत्या देण्यासाठी आणि 80G विवरण तयार करण्यासाठी संस्था उघडा आणि तिचा देणग्या टॅब वापरा.",
       "accountSecurity": "खाते सुरक्षा",
       "sessionsSecurityActivity": "सत्रे आणि सुरक्षा हालचाली",
       "signInTimesAreShownBelowDeviceAndLocationInformationIsNotAvailable": "साइन इनची वेळ खाली आहे. उपकरण आणि स्थानाची माहिती उपलब्ध नाही.",

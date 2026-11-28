@@ -13,7 +13,8 @@ type Donor = { id: string; name: string; donor_type: string; id_type: string; ha
 type Donation = {
   id: string; donor_id: string; donor_name: string; received_on: string; financial_year: string; amount_paise: number; currency: string;
   mode: string; donation_type: string; purpose: string; reference: string; bank_account_label: string; fcra_flag: boolean; status: string;
-  created_by_name: string; confirmed_by: string; reversal_reason: string; receipt: { receipt_number: string; issued_on: string } | null; warnings: string[];
+  created_by_name: string; confirmed_by: string; reversal_reason: string; donor_has_email: boolean;
+  receipt: { receipt_number: string; issued_on: string; emailed_at: string | null; email_count: number } | null; warnings: string[];
 };
 type Certificate = { id: string; donor_name: string; amount_paise: number; certificate_number: string; status: string; sent_on: string | null };
 type Statement = {
@@ -97,6 +98,11 @@ export default function DonationRegister({ organizationId, user, documents }: { 
     } catch (reason) { setError(localizedError(reason, uiText, t("saveError"))); }
     finally { setBusy(false); }
   }
+  function emailReceipt(donation: Donation) {
+    const resend = Boolean(donation.receipt?.emailed_at);
+    if (resend && !window.confirm(t("resendConfirm"))) return;
+    void act(`/donations/${donation.id}/receipt/email`, "POST", { resend }, t("receiptEmailed"));
+  }
   function reverse(donation: Donation) {
     const reason = window.prompt(t("reversePrompt"));
     if (reason && reason.trim().length >= 5) void act(`/donations/${donation.id}/reverse`, "POST", { reason: reason.trim() });
@@ -144,7 +150,11 @@ export default function DonationRegister({ organizationId, user, documents }: { 
           <td>{money(item.amount_paise, item.currency)}<br /><small>{t(`types.${item.donation_type}`)}</small></td>
           <td>{t(`modes.${item.mode}`)}{item.bank_account_label && <><br /><small>{item.bank_account_label}</small></>}</td>
           <td><span>{t(`statuses.${item.status}`)}</span><br /><small>{item.status === "REVERSED" ? item.reversal_reason : item.confirmed_by ? t("confirmedBy", { name: item.confirmed_by }) : t("recordedBy", { name: item.created_by_name })}</small></td>
-          <td>{item.receipt ? <>{item.receipt.receipt_number}<br /><a className="text-button" href={`/api/v1/donations/${item.id}/receipt/print`} target="_blank" rel="noopener noreferrer">{t("printReceipt")}</a></> : "—"}</td>
+          <td>{item.receipt ? <>{item.receipt.receipt_number}<br /><a className="text-button" href={`/api/v1/donations/${item.id}/receipt/print`} target="_blank" rel="noopener noreferrer">{t("printReceipt")}</a>
+            {item.receipt.emailed_at && <><br /><small>{t("emailedOn", { date: formatShortDate(item.receipt.emailed_at) })}</small></>}
+            {canWrite && item.status === "CONFIRMED" && (item.donor_has_email
+              ? <><br /><button type="button" className="text-button" disabled={busy} onClick={() => emailReceipt(item)}>{item.receipt.emailed_at ? t("resendReceipt") : t("emailReceipt")}</button></>
+              : <><br /><small className="muted">{t("noDonorEmail")}</small></>)}</> : "—"}</td>
           <td>{item.warnings.length ? <ul className="plain-list">{item.warnings.map((code) => <li key={code}>{t(`warnings.${code}`)}</li>)}</ul> : t("noIssues")}</td>
           <td>{canWrite && <div className="organization-actions">
             {item.status === "DRAFT" && <><button type="button" className="text-button" disabled={busy} onClick={() => void act(`/donations/${item.id}/confirm`, "POST")}>{t("confirm")}</button>

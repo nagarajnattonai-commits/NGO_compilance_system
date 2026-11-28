@@ -229,3 +229,47 @@ def test_printable_receipt_and_admin_only_export():
         with SessionLocal() as db:
             actions = set(db.scalars(select(AuditEvent.action).where(AuditEvent.action.in_(["DONATION_EXPORTED", "DONATION_RECEIPT_PRINTED"]))).all())
         assert actions == {"DONATION_EXPORTED", "DONATION_RECEIPT_PRINTED"}
+
+
+def test_email_receipt_to_donor_records_sending_and_needs_confirmation_to_resend(monkeypatch, tmp_path):
+    from sqlalchemy import create_engine
+    from app.migrate_phase31 import apply as migrate
+    monkeypatch.setenv("DEV_EMAIL_OUTBOX_DIR", str(tmp_path))
+    with ExitStack() as stack:
+        admin, _ = stack.enter_context(portfolio_client("ADMIN"))
+        viewer, viewer_user = stack.enter_context(portfolio_client("VIEWER"))
+        with SessionLocal() as db:
+            grant(db, viewer_user, ORG, "VIEWER")
+            db.commit()
+        no_email = donor(admin)
+        with_email = donor(admin, email="Receipt.Donor@Example.org", id_type="PAN",
+                           id_number="AAEPR" + str(1000 + int(uuid4().int % 8999)) + "L")
+        entries = []
+        for person in (no_email, with_email):
+            entry = donation(admin, person["id"], date(2018, 5, 2), reference="UTR-MAIL")
+            ok(admin.post(f"/api/v1/donations/{entry['id']}/confirm"))
+            entries.append(entry)
+        assert admin.post(f"/api/v1/donations/{entries[1]['id']}/receipt/email", json={}).status_code == 409  # no receipt yet
+        for entry in entries:
+            ok(admin.post(f"/api/v1/donations/{entry['id']}/receipt", json={}), 201)
+        assert admin.post(f"/api/v1/donations/{entries[0]['id']}/receipt/email", json={}).status_code == 422
+        assert viewer.post(f"/api/v1/donations/{entries[1]['id']}/receipt/email", json={}).status_code == 403
+        sent = ok(admin.post(f"/api/v1/donations/{entries[1]['id']}/receipt/email", json={}))
+        assert sent["receipt"]["emailed_at"] and sent["receipt"]["email_count"] == 1 and sent["donor_has_email"]
+        files = list(tmp_path.glob("*.html"))
+        assert len(files) == 1
+        mail = files[0].read_text(encoding="utf-8")
+        assert "receipt.donor@example.org" in mail and sent["receipt"]["receipt_number"] in mail
+        assert "<script" not in mail and "window.print" not in mail
+        assert admin.post(f"/api/v1/donations/{entries[1]['id']}/receipt/email", json={}).status_code == 409
+        again = ok(admin.post(f"/api/v1/donations/{entries[1]['id']}/receipt/email", json={"resend": True}))
+        assert again["receipt"]["email_count"] == 2 and len(list(tmp_path.glob("*.html"))) == 2
+        with SessionLocal() as db:
+            assert db.scalar(select(AuditEvent.id).where(AuditEvent.action == "DONATION_RECEIPT_EMAILED",
+                                                       AuditEvent.entity_id == entries[1]["id"]))
+    old = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
+    with old.begin() as connection:
+        connection.exec_driver_sql("CREATE TABLE donation_receipts (id VARCHAR(36) PRIMARY KEY)")
+    assert migrate(old) == migrate(old)
+    from sqlalchemy import inspect
+    assert {"emailed_to", "emailed_at", "email_count"} <= {c["name"] for c in inspect(old).get_columns("donation_receipts")}

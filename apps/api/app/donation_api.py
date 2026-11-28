@@ -357,7 +357,9 @@ def donation_out(db, row: Donation, donors: dict, accounts: dict, receipts: dict
             "confirmed_by": row.confirmed_by, "reversed_by": row.reversed_by, "reversal_reason": row.reversal_reason,
             "replaces_id": row.replaces_id,
             "receipt": {"receipt_number": receipt.receipt_number, "issued_on": receipt.issued_on.isoformat(),
-                        "document_id": receipt.document_id} if receipt else None,
+                        "document_id": receipt.document_id, "emailed_at": receipt.emailed_at.isoformat() if receipt.emailed_at else None,
+                        "email_count": receipt.email_count} if receipt else None,
+            "donor_has_email": bool(donor.email),
             "warnings": donation_warnings(db, row, donor, account)}
 
 
@@ -705,18 +707,11 @@ def _details(db, organization: Organization) -> dict:
     return profile_data(db, organization).get("details", {})
 
 
-@router.get("/{donation_id}/receipt/print")
-def print_receipt(donation_id: str, db: DB, tenant_id: Tenant, user: CurrentUser):
-    """Branded, printable receipt (browser Print / Save as PDF), same approach as the compliance report."""
+def receipt_document(db, tenant_id: str, row: Donation, org: Organization, receipt: DonationReceipt, *, printable: bool) -> dict:
+    """The receipt as HTML and plain text; the same content is printed and emailed."""
     import html as markup_escape
-    from fastapi import Response
     from .brand_outputs import output_configuration
     from .branding import resolve_tenant_branding
-    row = owned(db, Donation, tenant_id, donation_id, "Donation")
-    org = organization(db, tenant_id, row.organization_id)
-    receipt = db.scalar(select(DonationReceipt).where(DonationReceipt.donation_id == row.id))
-    if row.status != "CONFIRMED" or not receipt:
-        raise HTTPException(409, "Only a confirmed donation with an issued receipt can be printed")
     donor = db.get(Donor, row.donor_id)
     details = _details(db, org)
     reg = registration(db, tenant_id, row.organization_id, "80G")
@@ -726,7 +721,7 @@ def print_receipt(donation_id: str, db: DB, tenant_id: Tenant, user: CurrentUser
     address = ", ".join(part for part in (details.get("address_line_1", ""), details.get("address_line_2", ""), org.city,
                                           details.get("state", ""), details.get("postal_code", "")) if part)
     identity = f'{donor.id_type} ending {donor.id_last4}' if donor.id_last4 else "Not provided"
-    registration_line = (f'80G registration {esc(reg.number)}' + (f', valid until {reg.expiry_date.strftime("%d %b %Y")}' if reg.expiry_date else "")
+    registration_text = (f'80G registration {reg.number}' + (f', valid until {reg.expiry_date.strftime("%d %b %Y")}' if reg.expiry_date else "")
                          if reg and reg.number else "80G registration details not recorded")
     amount = f'{row.currency} {row.amount_paise / 100:,.2f}'
     rows = [("Receipt number", receipt.receipt_number), ("Receipt date", receipt.issued_on.strftime("%d %b %Y")),
@@ -736,24 +731,80 @@ def print_receipt(donation_id: str, db: DB, tenant_id: Tenant, user: CurrentUser
             ("Purpose", row.purpose or "—"), ("Financial year", row.financial_year)]
     if row.fcra_flag:
         rows.append(("Foreign contribution", "Yes"))
+    disclaimer = ("Tax deduction eligibility depends on the donor and the rules in force; "
+                  "this receipt is not the Form 10BE / Form 114 certificate.")
     table = "".join(f"<tr><th>{esc(label)}</th><td>{esc(value)}</td></tr>" for label, value in rows)
+    style = (f'body{{font:14px system-ui,sans-serif;color:#243746;max-width:760px;margin:24px auto;padding:24px}}'
+             f'header{{border-bottom:3px solid {brand["light"]["primary"]};padding-bottom:12px}}h1{{font-size:22px;margin:0 0 4px}}'
+             f'table{{width:100%;border-collapse:collapse;margin:20px 0}}th,td{{padding:8px;border:1px solid #dce3e8;text-align:start;vertical-align:top}}'
+             f'th{{background:#f5f7f9;width:34%}}footer{{color:#657584;font-size:12px;border-top:1px solid #dce3e8;padding-top:12px}}')
+    if printable:
+        style += 'button{padding:10px 14px;cursor:pointer}@page{size:A4;margin:14mm}@media print{.print-actions{display:none}body{margin:0;padding:0}}'
+    actions = '<div class="print-actions"><button onclick="window.print()">PDF / Print</button></div>' if printable else ""
+    support = ("<br/>" + esc(configuration.support_email)) if configuration.support_email else ""
     page = (f'<!doctype html><html lang="en-IN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>'
-            f'<title>{esc(receipt.receipt_number)}</title><style>body{{font:14px system-ui,sans-serif;color:#243746;max-width:760px;margin:24px auto;padding:24px}}'
-            f'header{{border-bottom:3px solid {brand["light"]["primary"]};padding-bottom:12px}}h1{{font-size:22px;margin:0 0 4px}}'
-            f'table{{width:100%;border-collapse:collapse;margin:20px 0}}th,td{{padding:8px;border:1px solid #dce3e8;text-align:start;vertical-align:top}}'
-            f'th{{background:#f5f7f9;width:34%}}footer{{color:#657584;font-size:12px;border-top:1px solid #dce3e8;padding-top:12px}}'
-            f'button{{padding:10px 14px;cursor:pointer}}@page{{size:A4;margin:14mm}}@media print{{.print-actions{{display:none}}body{{margin:0;padding:0}}}}</style></head>'
-            f'<body><div class="print-actions"><button onclick="window.print()">PDF / Print</button></div>'
-            f'<header><h1>{esc(org.name)}</h1><p>{esc(address)}</p><p>PAN {esc(org.pan or "not recorded")} · {registration_line}</p></header>'
+            f'<title>{esc(receipt.receipt_number)}</title><style>{style}</style></head><body>{actions}'
+            f'<header><h1>{esc(org.name)}</h1><p>{esc(address)}</p><p>PAN {esc(org.pan or "not recorded")} · {esc(registration_text)}</p></header>'
             f'<h2>Donation receipt</h2><table>{table}</table>'
             f'<p>Received with thanks. Signed by an authorised signatory of {esc(org.name)}.</p>'
-            f'<footer>Issued by {esc(receipt.issued_by)} using {esc(brand["product_name"])}. '
-            f'Tax deduction eligibility depends on the donor and the rules in force; this receipt is not the Form 10BE / Form 114 certificate.'
-            f'{("<br/>" + esc(configuration.support_email)) if configuration.support_email else ""}</footer></body></html>')
+            f'<footer>Issued by {esc(receipt.issued_by)} using {esc(brand["product_name"])}. {disclaimer}{support}</footer></body></html>')
+    text = "\n".join([org.name, address, f"PAN {org.pan or 'not recorded'} · {registration_text}", "", "Donation receipt", ""]
+                      + [f"{label}: {value}" for label, value in rows]
+                      + ["", f"Received with thanks. Signed by an authorised signatory of {org.name}.", "", disclaimer])
+    return {"html": page, "text": text, "donor": donor, "sender_name": org.name,
+            "reply_to": configuration.support_email or "", "subject": f"Donation receipt {receipt.receipt_number} from {org.name}"}
+
+
+def issued_receipt(db, tenant_id: str, donation_id: str, *, write: bool = False):
+    row = owned(db, Donation, tenant_id, donation_id, "Donation")
+    org = organization(db, tenant_id, row.organization_id, write=write)
+    receipt = db.scalar(select(DonationReceipt).where(DonationReceipt.donation_id == row.id))
+    if row.status != "CONFIRMED" or not receipt:
+        raise HTTPException(409, "Only a confirmed donation with an issued receipt can be printed or emailed")
+    return row, org, receipt
+
+
+@router.get("/{donation_id}/receipt/print")
+def print_receipt(donation_id: str, db: DB, tenant_id: Tenant, user: CurrentUser):
+    """Branded, printable receipt (browser Print / Save as PDF), same approach as the compliance report."""
+    from fastapi import Response
+    row, org, receipt = issued_receipt(db, tenant_id, donation_id)
+    document = receipt_document(db, tenant_id, row, org, receipt, printable=True)
     audit(db, tenant_id, user, "DONATION_RECEIPT_PRINTED", "Donation", row.id, f"Receipt {receipt.receipt_number} opened for printing")
     db.commit()
-    return Response(page, media_type="text/html", headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store",
+    return Response(document["html"], media_type="text/html", headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store",
                     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"})
+
+
+class ReceiptEmailInput(Strict):
+    resend: bool = False
+
+
+@router.post("/{donation_id}/receipt/email")
+def email_receipt(donation_id: str, payload: ReceiptEmailInput, db: DB, tenant_id: Tenant, user: CurrentUser):
+    """Email the receipt to the donor's recorded address. A transactional message, not marketing."""
+    from .integration_security import IntegrationError
+    from .integration_notifications import deliver_email, email_available
+    row, org, receipt = issued_receipt(db, tenant_id, donation_id, write=True)
+    donor = db.get(Donor, row.donor_id)
+    if not donor.email:
+        raise HTTPException(422, "Add the donor's email address before emailing the receipt")
+    if receipt.emailed_at and not payload.resend:
+        raise HTTPException(409, "This receipt was already emailed; confirm to send it again")
+    if not email_available(db):
+        raise HTTPException(503, "Email is not configured for this workspace")
+    document = receipt_document(db, tenant_id, row, org, receipt, printable=False)
+    try:
+        deliver_email(db, tenant_id, donor.email, document["subject"], document["text"], document["html"],
+                      document["sender_name"], document["reply_to"], organization_id=row.organization_id,
+                      idempotency_key=f"donation-receipt:{receipt.id}:{receipt.email_count + 1}")
+    except IntegrationError:
+        raise HTTPException(503, "The receipt email could not be sent; try again later") from None
+    receipt.emailed_to, receipt.emailed_at, receipt.email_count = donor.email, utcnow(), receipt.email_count + 1
+    audit(db, tenant_id, user, "DONATION_RECEIPT_EMAILED", "Donation", row.id,
+          f"Receipt {receipt.receipt_number} emailed to the donor" + (" again" if receipt.email_count > 1 else ""))
+    db.commit()
+    return list_one(db, row)
 
 
 @router.get("/export")

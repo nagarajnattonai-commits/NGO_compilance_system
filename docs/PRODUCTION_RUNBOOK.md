@@ -79,3 +79,7 @@ Recommended alerts: readiness failure, PostgreSQL connection failure/pool exhaus
 ## Smoke verification
 
 Run `python scripts/production-smoke.py --web https://platform.example --api https://platform.example`. It checks the login surface, lightweight health, database readiness, and the unauthenticated authorization boundary without modifying data. An optional `SETU_SMOKE_SESSION` can verify `/api/v1/auth/me`; treat that short-lived session as a secret and remove it immediately. Worker/scheduler state, bucket privacy, backups, and external providers require separate operator verification.
+
+## Additive migrations added with the donation register
+
+After a backup, run in order on an existing database: `python -m app.migrate_phase28 --apply`, `python -m app.migrate_phase29 --apply`, `python -m app.migrate_phase31 --apply`. Each is idempotent and only adds tables or columns.

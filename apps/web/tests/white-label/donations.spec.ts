@@ -29,6 +29,7 @@ test("donation register records, confirms and receipts a donation and prepares t
   await page.getByRole("combobox", { name: /^Identity number type/ }).selectOption("PAN");
   await page.getByLabel("PAN or Aadhaar", { exact: true }).fill("ABCPA1234Z");
   await page.getByLabel("Address", { exact: true }).fill("4 Sample Lane, Pune");
+  await page.getByLabel("Email", { exact: true }).fill("asha.sample@example.test");
   await page.getByRole("button", { name: "Add donor", exact: true }).click();
   await expect(page.getByText("PAN ••••••234Z", { exact: false })).toBeVisible();
   await expect(page.getByText("ABCPA1234Z")).toHaveCount(0);
@@ -49,6 +50,10 @@ test("donation register records, confirms and receipts a donation and prepares t
   await expect(row.getByText(/RCPT\/\d{4}-\d{2}\/0001/)).toBeVisible();
   await expect(page.getByRole("alert").filter({ hasText: "80G registration is not active and verified" })).toBeVisible();
 
+  // No mail server in this test environment: the request reaches the API and fails safely.
+  await row.getByRole("button", { name: "Email to donor", exact: true }).click();
+  await expect(page.getByRole("alert").last()).toBeVisible();
+  await expect(row.getByText(/^Emailed /)).toHaveCount(0);
   const printHref = await row.getByRole("link", { name: "Print receipt", exact: true }).getAttribute("href");
   const printed = await page.request.get(printHref!);
   expect(printed.status()).toBe(200);
