@@ -6,6 +6,7 @@
     "completionRate": "पूर्णता दर",
     "riskSummary": "जोखीम सारांश",
     "statusBreakdown": "स्थिती विभागणी",
+    "chartTotal": "एकूण",
     "organizationPerformance": "संस्थेची कामगिरी",
     "exportCsv": "CSV निर्यात करा",
     "generatedOn": "{date} रोजी तयार",

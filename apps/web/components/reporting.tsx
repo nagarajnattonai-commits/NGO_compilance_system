@@ -2,7 +2,7 @@
 
 import { localizedError } from "@/i18n/display";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Download, FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -10,6 +10,7 @@ import { apiRequest } from "@/lib/http";
 import SavedRegisterViews, { requireCompatibleFilters } from "./saved-register-views";
 import type { Organization } from "@/lib/types";
 import { activeLocale, formatPercentage, formatShortDate } from "@/i18n/format";
+import { ColumnChart, DonutChart, TrendChart, monthLabel, toneFor, type Tone } from "./charts";
 
 const priorities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
 const horizons = [7, 30, 60, 90] as const;
@@ -94,28 +95,38 @@ function statusLabel(status: string, translate: (key: string) => string) {
   }
 }
 
-function ChartPanel({ title, points }: { title: string; points: ChartPoint[] }) {
+type ChartKind = "donut" | "columns" | "trend" | "bars";
+
+function ChartPanel({ title, points, kind = "bars", tone }: { title: string; points: ChartPoint[]; kind?: ChartKind; tone?: Tone }) {
   const t = useTranslations("Reports");
   const tStatus = useTranslations("Common.status");
   const max = Math.max(1, ...points.map((point) => point.count));
+  const labelFor = (point: ChartPoint) => point.status ? statusLabel(point.status, tStatus) : point.month ? monthLabel(point.month, activeLocale()) : "";
+  const hasData = points.some((point) => point.count > 0);
+  let body: ReactNode;
+  if (!points.length || (kind !== "bars" && !hasData)) body = <p className="muted chart-empty">{t("empty")}</p>;
+  else if (kind === "donut") body = <DonutChart title={title} totalLabel={t("chartTotal")} segments={points.map((point, index) => ({ label: labelFor(point), value: point.count, tone: toneFor(point.status || "", index) }))} />;
+  else if (kind === "columns") body = <ColumnChart title={title} tone={tone} points={points.map((point) => ({ label: labelFor(point), value: point.count }))} />;
+  else if (kind === "trend") body = <TrendChart title={title} tone={tone} points={points.map((point) => ({ label: labelFor(point), value: point.count }))} />;
+  else body = (
+    <div className="report-bars">
+      {points.map((point, index) => {
+        const key = point.status || point.month || "";
+        const label = labelFor(point) || key;
+        return (
+          <div className="report-bar-row" key={`${key}-${index}`} title={`${label}: ${point.count}`}>
+            <span>{label}</span>
+            <div className="report-bar-track"><i style={{ width: `${(point.count / max) * 100}%` }} /></div>
+            <strong>{point.value || point.count}</strong>
+          </div>
+        );
+      })}
+    </div>
+  );
   return (
-    <section className="card report-chart-panel">
+    <section className={`card report-chart-panel chart-kind-${kind}`}>
       <h3>{title}</h3>
-      {points.length ? (
-        <div className="report-bars">
-          {points.map((point, index) => {
-            const key = point.status || point.month || "";
-            const label = point.status ? statusLabel(point.status, tStatus) : key;
-            return (
-              <div className="report-bar-row" key={`${key}-${index}`} title={`${label}: ${point.count}`}>
-                <span>{label}</span>
-                <div className="report-bar-track"><i style={{ width: `${(point.count / max) * 100}%` }} /></div>
-                <strong>{point.value || point.count}</strong>
-              </div>
-            );
-          })}
-        </div>
-      ) : <p className="muted">{t("empty")}</p>}
+      {body}
     </section>
   );
 }
@@ -195,11 +206,11 @@ export function ManagementDashboard({
         ) : <p className="muted">{t("empty")}</p>}
       </section>
       <div className="report-chart-grid">
-        <ChartPanel title={t("statusBreakdown")} points={data.charts.status_distribution} />
-        <ChartPanel title={t("monthlyDeadlineTrend")} points={data.charts.monthly_deadline_trend} />
-        <ChartPanel title={t("completionTrend")} points={data.charts.completion_trend} />
-        <ChartPanel title={t("overdueTrend")} points={data.charts.overdue_trend} />
-        <ChartPanel title={t("taskStatusDistribution")} points={data.charts.task_status_distribution} />
+        <ChartPanel title={t("statusBreakdown")} points={data.charts.status_distribution} kind="donut" />
+        <ChartPanel title={t("monthlyDeadlineTrend")} points={data.charts.monthly_deadline_trend} kind="columns" tone="blue" />
+        <ChartPanel title={t("completionTrend")} points={data.charts.completion_trend} kind="trend" tone="green" />
+        <ChartPanel title={t("overdueTrend")} points={data.charts.overdue_trend} kind="trend" tone="red" />
+        <ChartPanel title={t("taskStatusDistribution")} points={data.charts.task_status_distribution} kind="donut" />
         {data.organization_summaries.length > 1 && (
           <section className="card report-chart-panel">
             <h3>{t("organizationComparison")}</h3>
@@ -335,11 +346,11 @@ export function ManagementReports({
           <article className="report-metric"><span>{t("metrics.overdue")}</span><strong>{analytics.summary.overdue}</strong></article>
         </div>
         <div className="report-chart-grid">
-          <ChartPanel title={t("statusBreakdown")} points={analytics.charts.status_distribution} />
-          <ChartPanel title={t("monthlyDeadlineTrend")} points={analytics.charts.monthly_deadline_trend} />
-          <ChartPanel title={t("completionTrend")} points={analytics.charts.completion_trend} />
-          <ChartPanel title={t("overdueTrend")} points={analytics.charts.overdue_trend} />
-          <ChartPanel title={t("taskStatusDistribution")} points={analytics.charts.task_status_distribution} />
+          <ChartPanel title={t("statusBreakdown")} points={analytics.charts.status_distribution} kind="donut" />
+          <ChartPanel title={t("monthlyDeadlineTrend")} points={analytics.charts.monthly_deadline_trend} kind="columns" tone="blue" />
+          <ChartPanel title={t("completionTrend")} points={analytics.charts.completion_trend} kind="trend" tone="green" />
+          <ChartPanel title={t("overdueTrend")} points={analytics.charts.overdue_trend} kind="trend" tone="red" />
+          <ChartPanel title={t("taskStatusDistribution")} points={analytics.charts.task_status_distribution} kind="donut" />
           {analytics.organization_summaries.length > 1 && <ChartPanel title={t("organizationComparison")} points={analytics.organization_summaries.map((item) => ({ status: item.organization_name, count: item.completion_percentage, value: formatPercentage(item.completion_percentage / 100) }))} />}
         </div>
         <section className="card report-detail-panel">

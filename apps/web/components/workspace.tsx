@@ -606,7 +606,6 @@ export default function ComplianceApp({
           />
         )}
         <main className="main">
-          {!platformAdmin && <OnboardingBanner canManage={user.role==="ADMIN"}/>}
           <header className="topbar">
             <button
               className="menu-button"
@@ -720,6 +719,7 @@ export default function ComplianceApp({
             </div>
           </header>
 
+          {!platformAdmin && <OnboardingBanner canManage={user.role==="ADMIN"}/>}
           {user.role === "VIEWER" && (
             <div className="readonly-banner">{tCommon("readOnly")}</div>
           )}

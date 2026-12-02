@@ -6,6 +6,7 @@
     "completionRate": "Completion rate",
     "riskSummary": "Risk summary",
     "statusBreakdown": "Status breakdown",
+    "chartTotal": "Total",
     "organizationPerformance": "Organization performance",
     "exportCsv": "Export CSV",
     "generatedOn": "Generated on {date}",

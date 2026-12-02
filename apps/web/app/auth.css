@@ -115,3 +115,10 @@
 .account-header-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 16px; min-width: 0; }
 .account-language-field { display: grid; gap: 7px; font-size: 12px; font-weight: 500; }
 @media (max-width: 800px) { .account-header-actions { width: 100%; justify-content: flex-start; gap: 12px; } }
+.onboarding-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 14px; align-items: center; margin: 16px 24px 0; padding: 12px 14px 12px 16px; border: 1px solid var(--line); border-left: 4px solid #398766; border-radius: 10px; background: var(--paper, #fff); }
+.onboarding-strip strong { font-size: 14px; color: var(--ink); }
+.onboarding-strip p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.onboarding-strip-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; color: #398766; background: rgba(57, 135, 102, .1); }
+.onboarding-strip-close { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.onboarding-strip-close:hover, .onboarding-strip-close:focus-visible { background: var(--line); color: var(--ink); }
+@media (max-width: 720px) { .onboarding-strip { grid-template-columns: auto minmax(0, 1fr) auto; margin: 12px 12px 0; } .onboarding-strip .button { grid-column: 1 / -1; justify-content: center; } .onboarding-strip-close { grid-row: 1; grid-column: 3; } }

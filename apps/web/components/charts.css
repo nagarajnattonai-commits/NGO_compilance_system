@@ -1,0 +1,54 @@
+/* Dashboard charts. Uses only colours already in the theme (globals.css / reference-theme.css). */
+.chart { margin: 0; min-width: 0; }
+.tone-green { color: #398766; } .tone-blue { color: var(--blue, #4f78d4); } .tone-amber { color: var(--amber, #f59e0b); }
+.tone-red { color: var(--red, #f43f5e); } .tone-slate { color: #94a3b8; } .tone-lime { color: #69d582; } .tone-teal { color: #2dd4bf; }
+html[data-theme="dark"] .tone-green { color: #62b184; }
+
+/* Donut */
+.chart-donut { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 18px; align-items: center; }
+.chart-donut-graphic { position: relative; width: 132px; height: 132px; }
+.chart-donut-graphic svg { width: 100%; height: 100%; }
+.chart-donut-track { fill: none; stroke: var(--line); stroke-width: 13; }
+.chart-donut-segment { fill: none; stroke: currentColor; stroke-width: 13; transition: stroke-dasharray .6s ease; }
+.chart-donut-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.chart-donut-center strong { font-size: 24px; line-height: 1; color: var(--ink); }
+.chart-donut-center span { font-size: 11px; color: var(--muted); }
+.chart-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 12.5px; }
+.chart-legend li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 38px; gap: 8px; align-items: center; }
+.chart-legend li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.chart-legend li small { color: var(--muted); text-align: end; }
+.chart-legend i { width: 10px; height: 10px; border-radius: 3px; background: currentColor; }
+
+/* Columns */
+.chart-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; height: 186px; padding-top: 16px; }
+.chart-axis { display: flex; flex-direction: column; justify-content: space-between; font-size: 10.5px; line-height: 1; color: var(--muted); padding-bottom: 13px; margin-top: -5px; text-align: end; }
+.chart-columns-area { position: relative; display: flex; align-items: stretch; gap: 6px; }
+.chart-gridline { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); pointer-events: none; }
+.chart-column { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 1; }
+.chart-column-bar-wrap { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.chart-column-bar { position: relative; width: min(100%, 34px); min-height: 2px; border-radius: 6px 6px 2px 2px; background: currentColor; transition: height .6s ease; }
+.chart-column-bar span { position: absolute; top: -17px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 700; color: var(--ink); }
+.chart-column small { font-size: 10.5px; color: var(--muted); white-space: nowrap; height: 14px; }
+
+/* Trend */
+.chart-trend svg { width: 100%; height: 120px; display: block; overflow: visible; }
+.chart-trend-grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.chart-trend-line { fill: none; stroke: currentColor; stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.chart-trend-dot { fill: var(--paper, #fff); stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.chart-trend-labels { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); margin-top: 4px; }
+.chart-trend-headline { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; }
+.chart-trend-headline strong { font-size: 22px; color: var(--ink); }
+.chart-trend-headline span { font-size: 12px; font-weight: 700; }
+.chart-trend-headline .up { color: #398766; } .chart-trend-headline .down { color: var(--red, #f43f5e); } .chart-trend-headline .flat { color: var(--muted); }
+.chart-trend-headline.inverse .up { color: var(--red, #f43f5e); } .chart-trend-headline.inverse .down { color: #398766; }
+
+.sparkline { width: 80px; height: 24px; display: block; }
+.sparkline path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+
+@media (max-width: 560px) {
+  .chart-donut { grid-template-columns: 1fr; justify-items: center; }
+  .chart-legend { width: 100%; }
+  .chart-column small { font-size: 9.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .chart-donut-segment, .chart-column-bar { transition: none; } }
+.chart-empty { margin: 0; padding: 22px 0; text-align: center; font-size: 12.5px; }
