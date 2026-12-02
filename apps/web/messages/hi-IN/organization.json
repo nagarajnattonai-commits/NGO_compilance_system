@@ -117,6 +117,7 @@
     "historyChange": "{old} → {new}",
     "historyBy": "{name} · {date}",
     "emptyValue": "(खाली)",
-    "donations": "दान"
+    "donations": "दान",
+    "grants": "अनुदान"
   }
 }

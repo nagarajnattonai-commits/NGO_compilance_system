@@ -82,4 +82,4 @@ Run `python scripts/production-smoke.py --web https://platform.example --api htt
 
 ## Additive migrations added with the donation register
 
-After a backup, run in order on an existing database: `python -m app.migrate_phase28 --apply`, `python -m app.migrate_phase29 --apply`, `python -m app.migrate_phase31 --apply`. Each is idempotent and only adds tables or columns.
+After a backup, run in order on an existing database: `python -m app.migrate_phase28 --apply`, `python -m app.migrate_phase29 --apply`, `python -m app.migrate_phase31 --apply`, `python -m app.migrate_phase32 --apply`. Each is idempotent and only adds tables or columns.

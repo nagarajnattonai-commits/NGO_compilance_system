@@ -27,6 +27,7 @@ export const messageModules = [
   "portfolioImport",
   "csr",
   "donations",
+  "grants",
 ] as const;
 export type MessageModule = (typeof messageModules)[number];
 
@@ -59,6 +60,7 @@ const loaders = {
       import("../messages/en-IN/portfolio-import.json"),
       import("../messages/en-IN/csr.json"),
       import("../messages/en-IN/donations.json"),
+      import("../messages/en-IN/grants.json"),
     ]),
   "hi-IN": () =>
     Promise.all([
@@ -88,6 +90,7 @@ const loaders = {
       import("../messages/hi-IN/portfolio-import.json"),
       import("../messages/hi-IN/csr.json"),
       import("../messages/hi-IN/donations.json"),
+      import("../messages/hi-IN/grants.json"),
     ]),
   "kn-IN": () =>
     Promise.all([
@@ -117,6 +120,7 @@ const loaders = {
       import("../messages/kn-IN/portfolio-import.json"),
       import("../messages/kn-IN/csr.json"),
       import("../messages/kn-IN/donations.json"),
+      import("../messages/kn-IN/grants.json"),
     ]),
   "mr-IN": () =>
     Promise.all([
@@ -146,6 +150,7 @@ const loaders = {
       import("../messages/mr-IN/portfolio-import.json"),
       import("../messages/mr-IN/csr.json"),
       import("../messages/mr-IN/donations.json"),
+      import("../messages/mr-IN/grants.json"),
     ]),
 } satisfies Record<
   AppLocale,

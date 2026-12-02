@@ -117,6 +117,7 @@
     "historyChange": "{old} → {new}",
     "historyBy": "{name} · {date}",
     "emptyValue": "(रिकामे)",
-    "donations": "देणग्या"
+    "donations": "देणग्या",
+    "grants": "अनुदाने"
   }
 }

@@ -117,6 +117,7 @@
     "historyChange": "{old} → {new}",
     "historyBy": "{name} · {date}",
     "emptyValue": "(ಖಾಲಿ)",
-    "donations": "ದೇಣಿಗೆಗಳು"
+    "donations": "ದೇಣಿಗೆಗಳು",
+    "grants": "ಅನುದಾನಗಳು"
   }
 }

@@ -4,7 +4,8 @@
 
 Creates (or refreshes) in the demo workspace:
   * "Setu Test Foundation" with profile, registrations, bank accounts, donors and
-    donations in each state, and a CSR relationship with a project;
+    donations in each state, an active grant with budget, tranches, spending and a
+    pending funder report, and a CSR relationship with a project;
   * the demo workspace on the Enterprise plan, so every module can be tested;
   * accounts: workspace admin, platform operator, organization manager, contributor,
     viewer, consultant (several clients) and a CSR NGO-partner collaborator.
@@ -157,6 +158,43 @@ def ensure_donations(db, admin: User, contributor: User) -> None:
                                    issued_on=received, issued_by=admin.name))
 
 
+def ensure_grant(db, admin: User, contributor: User) -> None:
+    from .grant_models import Grant, GrantBudgetLine, GrantReport, GrantTranche, GrantUtilisation
+    from .models import Document, Task
+    if db.scalar(select(Grant.id).where(Grant.organization_id == ORG_ID).limit(1)):
+        return
+    today = date.today()
+    grant = Grant(tenant_id=TENANT_ID, organization_id=ORG_ID, title="Test School Kits Grant", funder_name="Test Foundation Trust",
+                  funder_type="FOUNDATION", reference="TFT/2026/014", sanctioned_paise=5_00_000_00,
+                  start_date=today - timedelta(days=120), end_date=today + timedelta(days=245), status="ACTIVE", created_by=admin.id)
+    db.add(grant); db.flush()
+    materials = GrantBudgetLine(tenant_id=TENANT_ID, grant_id=grant.id, head="School kits", budget_paise=3_50_000_00)
+    staff = GrantBudgetLine(tenant_id=TENANT_ID, grant_id=grant.id, head="Programme staff", budget_paise=1_20_000_00)
+    office = GrantBudgetLine(tenant_id=TENANT_ID, grant_id=grant.id, head="Office and travel", budget_paise=30_000_00, is_admin_cost=True)
+    db.add_all([materials, staff, office]); db.flush()
+    domestic = db.scalar(select(DonationBankAccount).where(DonationBankAccount.organization_id == ORG_ID, DonationBankAccount.kind == "DOMESTIC"))
+    db.add_all([GrantTranche(tenant_id=TENANT_ID, grant_id=grant.id, label="First tranche", expected_on=today - timedelta(days=100),
+                             expected_paise=2_50_000_00, received_on=today - timedelta(days=95), received_paise=2_50_000_00,
+                             bank_account_id=domestic.id if domestic else None, recorded_by=admin.name),
+                GrantTranche(tenant_id=TENANT_ID, grant_id=grant.id, label="Second tranche", expected_on=today + timedelta(days=60),
+                             expected_paise=2_50_000_00, condition="After the mid-term utilisation certificate")])
+    bill = Document(tenant_id=TENANT_ID, organization_id=ORG_ID, name="Test kits supplier invoice", category="Finance", uploaded_by=admin.name)
+    db.add(bill); db.flush()
+    db.add_all([GrantUtilisation(tenant_id=TENANT_ID, grant_id=grant.id, budget_line_id=materials.id, period_start=today - timedelta(days=90),
+                                 period_end=today - timedelta(days=60), spent_paise=1_40_000_00, description="400 school kits",
+                                 document_id=bill.id, status="CONFIRMED", entered_by=contributor.id, entered_by_name=contributor.name,
+                                 confirmed_by=admin.name),
+                GrantUtilisation(tenant_id=TENANT_ID, grant_id=grant.id, budget_line_id=staff.id, period_start=today - timedelta(days=60),
+                                 period_end=today - timedelta(days=30), spent_paise=40_000_00, description="Field coordinator, two months",
+                                 entered_by=contributor.id, entered_by_name=contributor.name)])
+    due = today + timedelta(days=20)
+    task = Task(tenant_id=TENANT_ID, organization_id=ORG_ID, title="Submit Mid-term utilisation certificate to Test Foundation Trust",
+                due_at=due, priority="HIGH", assignee_name=admin.name, assignee_initials="TA", assignee_user_id=admin.id)
+    db.add(task); db.flush()
+    db.add(GrantReport(tenant_id=TENANT_ID, grant_id=grant.id, kind="UTILISATION_CERTIFICATE", title="Mid-term utilisation certificate",
+                       due_on=due, task_id=task.id))
+
+
 def ensure_csr(db, admin: User, csr_user: User) -> None:
     relationship = db.scalar(select(CsrPartnerRelationship).where(CsrPartnerRelationship.organization_id == ORG_ID))
     if relationship is None:
@@ -181,7 +219,8 @@ def run(output: Path, reset: bool) -> list[tuple[str, str, str | None, str]]:
     from .migrate_phase28 import apply as phase28
     from .migrate_phase29 import apply as phase29
     from .migrate_phase31 import apply as phase31
-    phase28(engine); phase29(engine); phase31(engine)
+    from .migrate_phase32 import apply as phase32
+    phase28(engine); phase29(engine); phase31(engine); phase32(engine)
     with SessionLocal() as db:
         seed_demo_data(db)
         if not db.get(Workspace, TENANT_ID):
@@ -210,6 +249,7 @@ def run(output: Path, reset: bool) -> list[tuple[str, str, str | None, str]]:
         ensure_compliance_plan(db)
         ensure_donations(db, users["admin"], users["contributor"])
         ensure_csr(db, users["admin"], users["csr"])
+        ensure_grant(db, users["admin"], users["contributor"])
         db.commit()
     write_output(output, rows)
     return rows

@@ -117,6 +117,7 @@
     "historyChange": "{old} → {new}",
     "historyBy": "{name} · {date}",
     "emptyValue": "(empty)",
-    "donations": "Donations"
+    "donations": "Donations",
+    "grants": "Grants"
   }
 }
