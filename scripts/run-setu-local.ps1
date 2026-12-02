@@ -1,11 +1,11 @@
-# Runs the latest Setu build (branch feat/core-completion) on this computer.
+# Runs the latest Setu build (branch main) on this computer.
 # It clones into E:\setu-local so your working copy in "E:\NGO Compliance system" is not touched.
 # Usage: right-click this file > Run with PowerShell
 #   or:  powershell -ExecutionPolicy Bypass -File ".\run-setu-local.ps1"
 $ErrorActionPreference = "Stop"
 $target = "E:\setu-local"
 $repo = "https://github.com/nagarajnattonai-commits/NGO_compilance_system.git"
-$branch = "feat/core-completion"
+$branch = "main"
 
 foreach ($tool in "git", "python", "npm.cmd") {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool is not installed or not on PATH" }
