@@ -63,6 +63,9 @@ test("platform builder, rule preview, keyboard and pointer D&D, governance and s
   await expect(handle).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("ArrowDown");
   await expect.poll(async () => (await handle.boundingBox())?.y ?? 0).toBeGreaterThan(dragStartTop + 1);
+  // Drop only after dnd-kit has registered the row it is over (its live-region announcement);
+  // dropping mid-animation on a slow machine lands the item back in place.
+  await expect(page.getByText("Item moved", { exact: true })).toBeAttached();
   await page.keyboard.press("Space");
   await expect(page.getByLabel("Checklist item title", { exact: true }).first()).toHaveValue("Second sample check");
   await page.setViewportSize({ width: 1280, height: 2400 });

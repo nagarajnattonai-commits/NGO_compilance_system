@@ -9,7 +9,7 @@ import { useState, type FormEvent } from "react";
 import { apiRequest } from "@/lib/http";
 import type { ComplianceDocument, ComplianceTask } from "@/lib/types";
 
-export type CsrPartner = { id:string; organization_id:string; organization_name:string; status:string; review_status:string; profile_completeness:number; active_projects:number; open_reviews:number; requires_attention:boolean; can_manage?:boolean; can_grant_collaborators?:boolean; shared_notes?:string; internal_notes?:string; collaboration_enabled?:boolean };
+export type CsrPartner = { id:string; organization_id:string; organization_name:string; status:string; review_status:string; profile_completeness:number; active_projects:number; open_reviews:number; requires_attention:boolean; expiring_registrations?:number; compliance_summary?:{total:number;open:number;overdue:number}; can_manage?:boolean; can_grant_collaborators?:boolean; shared_notes?:string; internal_notes?:string; collaboration_enabled?:boolean };
 export type CsrProject = { id:string; relationship_id:string; name:string; code:string; status:string; shared_with_ngo:boolean; description?:string; internal_notes?:string };
 type Evidence = { id:string; document_id?:string; document_name:string; version:number; expired?:boolean; intelligence?:{notice:string;facts:Array<{type:string;value:string;status:string}>} };
 export type CsrItem = { id:string; title:string; description?:string; category?:string; requirement_type?:string; required?:boolean; status:string; response:string; reviewer_comment?:string; internal_notes?:string; allowed_statuses?:string[]; evidence:Evidence[]; tasks?:Array<{id:string;title:string;status:string}> };
@@ -24,7 +24,7 @@ export function PartnerControls({partner,busy,mutate}:{partner:CsrPartner;busy:b
   const uiText = useTranslations();
   return <>
     {partner.shared_notes && <p>{partner.shared_notes}</p>}
-    {partner.can_manage && <details><summary>{uiText("Common.interface.editPartner")}</summary><form className="form-grid" key={`${partner.status}-${partner.shared_notes}-${partner.internal_notes}`} onSubmit={event=>{const data=values(event);void mutate(`/csr/partners/${partner.id}`,"PATCH",{status:data.get("status"),shared_notes:data.get("shared_notes"),internal_notes:data.get("internal_notes")});}}>
+    {partner.can_manage && <details><summary>{uiText("Common.interface.editPartner")}</summary><form className="organization-form" key={`${partner.status}-${partner.shared_notes}-${partner.internal_notes}`} onSubmit={event=>{const data=values(event);void mutate(`/csr/partners/${partner.id}`,"PATCH",{status:data.get("status"),shared_notes:data.get("shared_notes"),internal_notes:data.get("internal_notes")});}}>
       <label>{uiText("Common.interface.partnerStatus")}<select name="status" defaultValue={partner.status}>{partnerStates.map(status=><option key={status} value={status}>{localizedStatus(status, uiText)}</option>)}</select></label>
       <label>{uiText("Common.interface.sharedNotes")}<textarea name="shared_notes" maxLength={4000} defaultValue={partner.shared_notes||""}/></label>
       <label>{uiText("Common.interface.corporateInternalNotes")}<textarea name="internal_notes" maxLength={4000} defaultValue={partner.internal_notes||""}/></label>
@@ -48,9 +48,9 @@ function CollaboratorGrant({partner,busy,mutate}:{partner:CsrPartner;busy:boolea
   }
   return <details onToggle={event=>{if(event.currentTarget.open) void load();}}><summary>{uiText("Common.interface.grantNGOCollaboratorAccess")}</summary>
     <p>{uiText("Common.interface.onlyExplicitlySharedCSRRecordsAreAvailableToCollaboratorsExistingOrganizationAccessIsRequiredAndIsValidatedByTheServerViewerAccountsRemainReadOnly")}</p>
-    {loading&&<p role="status">{uiText("Common.interface.loadingAuthorizedUsers")}</p>}{error&&<p role="alert" className="error-banner">{error}<button type="button" onClick={()=>void load()}>{uiText("Common.actions.tryAgain")}</button></p>}
+    {loading&&<p role="status">{uiText("Common.interface.loadingAuthorizedUsers")}</p>}{error&&<p role="alert" className="auth-alert error">{error}<button type="button" onClick={()=>void load()}>{uiText("Common.actions.tryAgain")}</button></p>}
     {!loading&&!error&&!users.length&&<p>{uiText("Common.interface.noEligibleUsersConfigureWorkspaceAndOrganizationAccessFirst")}</p>}
-    <form className="inline-form" onSubmit={event=>{const data=values(event);void mutate(`/csr/partners/${partner.id}/collaborators`,"POST",{user_id:data.get("user_id")});}}>
+    <form className="organization-form" onSubmit={event=>{const data=values(event);void mutate(`/csr/partners/${partner.id}/collaborators`,"POST",{user_id:data.get("user_id")});}}>
       <label>{uiText("Common.interface.collaborator")}<select name="user_id" required disabled={loading||!!error||!users.length}><option value="">{uiText("Common.interface.selectAuthorizedUser")}</option>{users.map(user=><option key={user.id} value={user.id}>{user.name} ({user.email})</option>)}</select></label>
       <button className="button primary" disabled={busy||loading||!!error||!users.length}>{uiText("Common.interface.grantAccess")}</button>
     </form>
@@ -60,7 +60,7 @@ function CollaboratorGrant({partner,busy,mutate}:{partner:CsrPartner;busy:boolea
 export function ProjectControls({project,partner,busy,mutate}:{project:CsrProject;partner?:CsrPartner;busy:boolean;mutate:CsrMutate}) {
   const uiText = useTranslations();
   if(!partner?.can_manage) return null;
-  return <details><summary>{uiText("Common.interface.editProject")}</summary><form className="form-grid" key={`${project.name}-${project.status}-${project.shared_with_ngo}`} onSubmit={event=>{const data=values(event);void mutate(`/csr/projects/${project.id}`,"PATCH",{name:data.get("name"),description:data.get("description"),status:data.get("status"),shared_with_ngo:data.get("shared")==="on"});}}>
+  return <details><summary>{uiText("Common.interface.editProject")}</summary><form className="organization-form" key={`${project.name}-${project.status}-${project.shared_with_ngo}`} onSubmit={event=>{const data=values(event);void mutate(`/csr/projects/${project.id}`,"PATCH",{name:data.get("name"),description:data.get("description"),status:data.get("status"),shared_with_ngo:data.get("shared")==="on"});}}>
     <label>{uiText("Csr.projectName")}<input name="name" required minLength={3} maxLength={200} defaultValue={project.name}/></label>
     <label>{uiText("ComplianceMaster.description")}<textarea name="description" maxLength={5000} defaultValue={project.description||""}/></label>
     <label>{uiText("Common.interface.projectStatus")}<select name="status" defaultValue={project.status}>{projectStates.map(status=><option key={status} value={status}>{localizedStatus(status, uiText)}</option>)}</select></label>
@@ -84,18 +84,18 @@ function ItemControls({item,review,busy,mutate}:{item:CsrItem;review:CsrReview;b
   if(!review.can_write) return null;
   const availableTasks=tasks.filter(task=>!item.tasks?.some(link=>link.id===task.id));
   return <>
-    <form className="form-grid" key={`${item.status}-${item.response}-${item.reviewer_comment}-${item.internal_notes}`} aria-label={uiText("Common.interface.updateItem", { title: item.title })} onSubmit={event=>{const data=values(event);void mutate(`/csr/items/${item.id}`,"PATCH",{status:data.get("status"),response:data.get("response"),...(!review.collaborator_view?{reviewer_comment:data.get("reviewer_comment"),internal_notes:data.get("internal_notes")}: {})});}}>
+    <form className="organization-form" key={`${item.status}-${item.response}-${item.reviewer_comment}-${item.internal_notes}`} aria-label={uiText("Common.interface.updateItem", { title: item.title })} onSubmit={event=>{const data=values(event);void mutate(`/csr/items/${item.id}`,"PATCH",{status:data.get("status"),response:data.get("response"),...(!review.collaborator_view?{reviewer_comment:data.get("reviewer_comment"),internal_notes:data.get("internal_notes")}: {})});}}>
       <label>{uiText("Common.interface.checklistStatus")}<select name="status" defaultValue={item.status} required>{(item.allowed_statuses||[]).map(status=><option key={status} value={status}>{localizedStatus(status, uiText)}</option>)}</select></label>
       <label>{uiText("Common.interface.responseLabel")}<textarea name="response" maxLength={5000} defaultValue={item.response}/></label>
       {!review.collaborator_view&&<><label>{uiText("Common.interface.reviewerCommentLabel")}<textarea name="reviewer_comment" maxLength={4000} defaultValue={item.reviewer_comment||""}/></label><label>{uiText("Common.interface.corporateInternalNotes")}<textarea name="internal_notes" maxLength={4000} defaultValue={item.internal_notes||""}/></label></>}
       <button className="button primary" disabled={busy||!item.allowed_statuses?.length}>{uiText("Common.interface.saveResponseDecision")}</button>
     </form>
     <details onToggle={event=>{if(event.currentTarget.open) void loadLinks();}}><summary>{uiText("Common.interface.linkExistingEvidence")}{!review.collaborator_view?uiText("Common.interface.taskSuffix"):""}</summary>
-      {loading&&<p role="status">{uiText("Common.interface.loadingAuthorizedRecords")}</p>}{error&&<p className="error-banner" role="alert">{error}<button type="button" onClick={()=>void loadLinks()}>{uiText("Common.actions.tryAgain")}</button></p>}
-      {loaded&&<><form className="inline-form" onSubmit={event=>{const data=values(event);void mutate(`/csr/items/${item.id}/evidence`,"POST",{version_id:data.get("version_id")});}}>
+      {loading&&<p role="status">{uiText("Common.interface.loadingAuthorizedRecords")}</p>}{error&&<p className="auth-alert error" role="alert">{error}<button type="button" onClick={()=>void loadLinks()}>{uiText("Common.actions.tryAgain")}</button></p>}
+      {loaded&&<><form className="organization-form" onSubmit={event=>{const data=values(event);void mutate(`/csr/items/${item.id}/evidence`,"POST",{version_id:data.get("version_id")});}}>
         <label>{uiText("Common.interface.existingEvidence")}<select name="version_id" required><option value="">{uiText("Common.interface.selectAvailableDocumentVersion")}</option>{documents.map(doc=><option key={doc.id} value={doc.current_version_id!}>{doc.name} v{doc.version}</option>)}</select></label><button className="button primary" disabled={busy||!documents.length}>{uiText("Common.interface.linkEvidence")}</button>
       </form>{!documents.length&&<p>{uiText("Common.interface.noAvailableUploadedEvidenceForThisOrganization")}</p>}
-      {!review.collaborator_view&&<><form className="inline-form" onSubmit={event=>{const data=values(event);void mutate("/csr/task-links","POST",{relationship_id:review.relationship_id,item_id:item.id,task_id:data.get("task_id")});}}>
+      {!review.collaborator_view&&<><form className="organization-form" onSubmit={event=>{const data=values(event);void mutate("/csr/task-links","POST",{relationship_id:review.relationship_id,item_id:item.id,task_id:data.get("task_id")});}}>
         <label>{uiText("Common.interface.existingTask")}<select name="task_id" required><option value="">{uiText("Common.interface.selectAuthorizedTask")}</option>{availableTasks.map(task=><option key={task.id} value={task.id}>{task.title} ({localizedStatus(task.status, uiText)})</option>)}</select></label><button className="button primary" disabled={busy||!availableTasks.length}>{uiText("Common.interface.linkTask")}</button>
       </form>{!availableTasks.length&&<p>{uiText("Common.interface.noUnlinkedActiveTasksForThisOrganization")}</p>}</>}
       </>}
@@ -108,7 +108,7 @@ export function ReviewContents({review,busy,mutate,targetId}:{review:CsrReview;b
   return <>
     <p>{uiText("Csr.operationalNotice")}</p>{review.due_date&&<p>{uiText("Common.interface.due")} {formatShortDate(review.due_date)}</p>}
     {!review.items.length&&<p>{uiText("Common.interface.noSharedChecklistItemsAreAvailable")}</p>}
-    {review.items.map(item=><section className="list-card" key={item.id} aria-label={item.title} id={`csr-record-${item.id}`} tabIndex={-1} aria-current={targetId===item.id?true:undefined}>
+    {review.items.map(item=><section className="card" key={item.id} aria-label={item.title} id={`csr-record-${item.id}`} tabIndex={-1} aria-current={targetId===item.id?true:undefined}>
       <h4>{item.title} <span className="status-pill">{localizedStatus(item.status, uiText)}</span></h4><p>{item.category} · {item.requirement_type} · {item.required?uiText("ComplianceMaster.required"):uiText("Authentication.optional")}</p>{item.description&&<p>{item.description}</p>}
       {item.response&&<p>{uiText("Common.interface.response")} {item.response}</p>}{item.reviewer_comment&&<p>{uiText("Common.interface.reviewerComment")} {item.reviewer_comment}</p>}
       <h5>{uiText("Common.interface.evidence")}</h5>{!item.evidence.length&&<p>{uiText("Common.interface.noEvidenceLinked")}</p>}<ul className="plain-list">{item.evidence.map(file=><li key={file.id}>{file.document_id?<a href={`/dashboard?view=documents&record=${encodeURIComponent(file.document_id)}`}>{file.document_name}</a>:file.document_name} v{file.version}{file.expired?uiText("Common.interface.expiredSuffix"):""}{file.intelligence?` · ${file.intelligence.notice}`:""}</li>)}</ul>

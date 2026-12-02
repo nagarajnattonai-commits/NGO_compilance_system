@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { apiRequest } from "@/lib/http";
 
-type ImportType = "ORGANIZATIONS" | "REGISTRATIONS" | "INVITATIONS" | "TASK_ASSIGNMENTS";
+type ImportType = "ORGANIZATIONS" | "REGISTRATIONS" | "INVITATIONS" | "TASK_ASSIGNMENTS" | "DONATIONS";
 type FieldSchema = { required: string[]; optional: string[] };
 type Issue = { field: string; message: string; candidates?: Array<{ id: string; name: string }> };
 type Row = { row_number: number; status: string; resolution: string; errors: Issue[]; warnings: Issue[]; created_entity_id?: string; existing_organization_id?: string|null };
@@ -142,7 +142,7 @@ export default function BulkImport() {
     {schemaError && <div className="report-error" role="alert">{schemaError}<button type="button" className="button secondary" onClick={() => setSchemaAttempt((value) => value + 1)}>{uiText("Common.actions.tryAgain")}</button></div>}
     {!job && <form className="report-filters" onSubmit={upload}>
       <label>{t("importType")}<select disabled={busy} value={type} onChange={(event) => { setType(event.target.value as ImportType); setFile(null); }}>
-        {(["ORGANIZATIONS", "REGISTRATIONS", "INVITATIONS", "TASK_ASSIGNMENTS"] as ImportType[]).map((value) => <option value={value} key={value}>{t(`types.${value}`)}</option>)}
+        {(["ORGANIZATIONS", "REGISTRATIONS", "INVITATIONS", "TASK_ASSIGNMENTS", "DONATIONS"] as ImportType[]).map((value) => <option value={value} key={value}>{t(`types.${value}`)}</option>)}
       </select></label>
       <label>{t("file")}<input type="file" disabled={busy} required accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => setFile(event.target.files?.[0] || null)} /></label>
       <a className="button secondary" href={`/api/v1/imports/templates/${type}`}>{t("downloadTemplate")}</a>

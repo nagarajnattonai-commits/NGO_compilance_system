@@ -16,7 +16,7 @@
       "ORGANIZATIONS": "ಸಂಸ್ಥೆಗಳು / NGO ಗ್ರಾಹಕರು",
       "REGISTRATIONS": "ನೋಂದಣಿ ವಿವರಗಳು",
       "INVITATIONS": "ಗ್ರಾಹಕರ ಆಹ್ವಾನಗಳು",
-      "TASK_ASSIGNMENTS": "ಕಾರ್ಯ ನಿಯೋಜನೆಗಳು"
+      "TASK_ASSIGNMENTS": "ಕಾರ್ಯ ನಿಯೋಜನೆಗಳು", "DONATIONS": "ದೇಣಿಗೆಗಳು (ಡ್ರಾಫ್ಟ್ ಆಗಿ ಉಳಿಸಲಾಗುತ್ತದೆ)"
     },
     "file": "CSV ಅಥವಾ XLSX ಕಡತ",
     "downloadTemplate": "CSV ಮಾದರಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",

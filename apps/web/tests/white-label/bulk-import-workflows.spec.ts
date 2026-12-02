@@ -99,3 +99,22 @@ test("import results display successful and failed rows without offering a dupli
   await expect(importer.getByRole("button",{name:"Confirm Import",exact:true})).toHaveCount(0);
   await expect(importer.getByRole("link",{name:"Download result CSV",exact:true})).toBeVisible();
 });
+
+test("donation CSV import creates draft donations that appear on the Donations tab",async({page,request,adminReady})=>{
+  expect(adminReady).toBe(true);
+  const created=await request.post("/api/v1/organizations",{headers,data:{name:"Import Donations NGO",legal_type:"TRUST",registration_number:`DON-${randomUUID()}`,city:"Pune",pan:"",fcra_active:false,generate_compliance_plan:false}});
+  expect(created.status()).toBe(201);const id=(await created.json()).organization.id;
+  const importer=await open(page);
+  await importer.getByRole("combobox",{name:"Import type",exact:true}).selectOption("DONATIONS");
+  await upload(page,importer,`organization_id,donor_name,received_on,amount,mode,reference\n${id},Imported Donor,15/06/2025,"12,500",NEFT,UTR-${randomUUID().slice(0,8)}\n`);
+  await importer.getByRole("button",{name:"Run dry validation",exact:true}).click();
+  await expect(importer.locator(".status-pill")).toHaveText("Ready to import");
+  await importer.getByRole("button",{name:"Confirm Import",exact:true}).click();
+  await expect(importer.locator(".status-pill")).toHaveText("Completed");
+  await page.goto(`/organizations/${id}`);
+  await page.getByRole("tab",{name:"Donations",exact:true}).click();
+  await page.getByRole("combobox",{name:/^Financial year/}).selectOption("2025-26");
+  const row=page.locator("tr").filter({hasText:"Imported Donor"});
+  await expect(row.getByText("Draft",{exact:true})).toBeVisible();
+  await expect(row).toContainText("12,500");
+});

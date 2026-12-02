@@ -16,7 +16,7 @@
       "ORGANIZATIONS": "संगठन / NGO ग्राहक",
       "REGISTRATIONS": "पंजीकरण तथ्य",
       "INVITATIONS": "ग्राहक आमंत्रण",
-      "TASK_ASSIGNMENTS": "कार्य असाइनमेंट"
+      "TASK_ASSIGNMENTS": "कार्य असाइनमेंट", "DONATIONS": "दान (ड्राफ़्ट के रूप में सहेजे जाते हैं)"
     },
     "file": "CSV या XLSX फ़ाइल",
     "downloadTemplate": "CSV टेम्पलेट डाउनलोड करें",

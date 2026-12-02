@@ -65,7 +65,10 @@ import {
   inviteMember,
   loadComplianceComments,
   loadEligibleAssignees,
+  loadNotificationPolicy,
   loadNotificationPreference,
+  loadAccessProfile,
+  saveNotificationPolicy,
   loadTaskAttachments,
   loadTaskComments,
   loadWorkspace,
@@ -122,6 +125,7 @@ import { TenantSubscription } from "@/components/subscriptions";
 import ComplianceAssistant from "@/components/compliance-assistant";
 import PortfolioManagement from "@/components/portfolio-management";
 import BulkImport from "@/components/bulk-import";
+import { landingView, personaAllows, type AccessProfile } from "@/lib/access";
 import CsrManagement from "@/components/csr-management";
 
 import { isOpenCompliance } from "@/lib/compliance-states";
@@ -294,6 +298,7 @@ export default function ComplianceApp({
     "guide" | "help" | "settings" | "notifications" | null
   >(null);
   const [defaultLeadDays, setDefaultLeadDays] = useState(7);
+  const [access, setAccess] = useState<AccessProfile | null>(null);
   const [toast, setToast] = useState("");
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [compliances, setCompliances] = useState<Compliance[]>([]);
@@ -351,13 +356,17 @@ export default function ComplianceApp({
         ),
       )
       .finally(() => setLoading(false));
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem("setu-workspace-preferences") || "null",
-      ) as { leadDays?: number } | null;
-      if (saved?.leadDays) setDefaultLeadDays(saved.leadDays);
-    } catch {
-      /* Ignore invalid local demo preferences. */
+    if (!platformAdmin) {
+      loadAccessProfile()
+        .then((profile) => {
+          setAccess(profile);
+          // Each kind of user opens on their own home: consultants on the portfolio, CSR partners on CSR.
+          setView((current) => (!personaAllows(profile, current) || current === "overview" ? (landingView(profile) as View) : current));
+        })
+        .catch(() => { /* Without a profile the existing role-based menu applies. */ });
+      loadNotificationPreference()
+        .then((preference) => setDefaultLeadDays(preference.default_lead_days ?? 7))
+        .catch(() => { /* The 7-day default applies until preferences load. */ });
     }
   }, [user.role, platformAdmin]);
 
@@ -383,6 +392,7 @@ export default function ComplianceApp({
   const unread = notifications.filter((item) => !item.is_read).length;
 
   function go(next: View) {
+    if (!platformAdmin && !personaAllows(access, next)) return;
     if (view === "whiteLabel" && brandDirty && !window.confirm(tBrand("unsavedConfirm"))) return;
     setView(next);
     setSearchTarget(null);
@@ -514,6 +524,7 @@ export default function ComplianceApp({
                   item.id === "csr" ? subscription?.feature_access?.csr_partner_management === true :
                     !["operations", "administration", "localization", "whiteLabel"].includes(item.id) || user.role === "ADMIN",
               )
+              .filter((item) => platformAdmin || personaAllows(access, item.id))
               .map(({ id, labelKey, icon: Icon }) => (
                 <button
                   key={id}
@@ -575,7 +586,7 @@ export default function ComplianceApp({
             <Avatar name={user.name} />
             <div>
               <strong>{user.name}</strong>
-              <small>{localizedRole(user.role, uiText)}</small>
+              <small>{access && access.persona !== "STAFF" ? tCommon(`personas.${access.persona}`) : localizedRole(user.role, uiText)}</small>
             </div>
           </div>
           <div className="sidebar-account-links">
@@ -723,6 +734,7 @@ export default function ComplianceApp({
               toggleTask={toggleTask}
               setShowNew={setShowNew}
               openUpload={openUpload}
+              canWrite={access ? access.can_write : user.role !== "VIEWER"}
               onSelectCompliance={(id) => {
                 const item = scopedCompliances.find((compliance) => compliance.id === id);
                 if (item) setSelectedCompliance(item);
@@ -1055,7 +1067,9 @@ function Overview({
   openUpload,
   organizationId,
   onSelectCompliance,
+  canWrite = true,
 }: {
+  canWrite?: boolean;
   compliances: Compliance[];
   tasks: ComplianceTask[];
   audits: AuditEvent[];
@@ -1086,7 +1100,7 @@ function Overview({
           useCurrentUser().role === "ADMIN" ? t("adminTitle") : t("teamTitle")
         }
         text={orgName ? `${t("totalCompliances")}: ${orgName}` : t("welcome")}
-        action={
+        action={canWrite ? (
           <div className="heading-actions">
             <button className="button secondary" onClick={openUpload}>
               <Upload size={16} />
@@ -1097,7 +1111,7 @@ function Overview({
               {t("addCompliance")}
             </button>
           </div>
-        }
+        ) : undefined}
       />
       <ManagementDashboard organizationId={organizationId} onSelectCompliance={onSelectCompliance} />
       <section className="card admin-notice">
@@ -2987,40 +3001,50 @@ function SettingsModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [leadDays, setLeadDays] = useState(7);
+  const user = useCurrentUser();
+  const isAdmin = user.role === "ADMIN";
+  const [policy, setPolicy] = useState<string[] | null>(null);
   async function load() {
     setLoading(true); setError("");
-    try { setPreference(await loadNotificationPreference()); }
+    try {
+      const [loaded, loadedPolicy] = await Promise.all([
+        loadNotificationPreference(),
+        isAdmin ? loadNotificationPolicy() : Promise.resolve(null),
+      ]);
+      setPreference(loaded);
+      setLeadDays(loaded.default_lead_days ?? 7);
+      if (loadedPolicy) setPolicy(loadedPolicy.mandatory_channels);
+    }
     catch (reason) { setError(localizedError(reason, uiText, uiText("Common.interface.couldNotLoadNotificationPreferences"))); }
     finally { setLoading(false); }
   }
   useEffect(() => {
     void load();
-    try {
-      const saved = localStorage.getItem("setu-workspace-preferences");
-      if (!saved) return;
-      const value = JSON.parse(saved) as {
-        leadDays?: number;
-      };
-      setLeadDays(value.leadDays ?? 7);
-    } catch {
-      /* Ignore invalid local demo preferences. */
-    }
+    // The lead time used to live only in this browser; it is now saved to the account.
+    try { localStorage.removeItem("setu-workspace-preferences"); } catch { /* Storage unavailable. */ }
   }, []);
   async function save() {
     if (!preference) return;
     setSaving(true); setError("");
     try {
-      setPreference(await updateNotificationPreference({ compliance_enabled: preference.compliance_enabled }));
-      try { localStorage.setItem("setu-workspace-preferences", JSON.stringify({ leadDays })); }
-      catch { /* Backend notification preferences remain saved when browser storage is unavailable. */ }
+      setPreference(await updateNotificationPreference({ compliance_enabled: preference.compliance_enabled, default_lead_days: leadDays }));
+      if (isAdmin && policy) setPolicy((await saveNotificationPolicy(policy)).mandatory_channels);
       onSave(leadDays);
     } catch (reason) { setError(localizedError(reason, uiText, uiText("Common.interface.couldNotSaveNotificationPreferences"))); }
     finally { setSaving(false); }
   }
+  function togglePolicy(channel: string, on: boolean) {
+    setPolicy((current) => {
+      const next = new Set(current ?? ["IN_APP"]);
+      if (on) next.add(channel); else next.delete(channel);
+      next.add("IN_APP");
+      return [...next].sort();
+    });
+  }
   return (
     <Modal
       title={uiText("Common.interface.workspaceSettings")}
-      text={uiText("Common.interface.configureYourNotificationPreferencesAndLocalInternalLeadTime")}
+      text={uiText("Common.interface.configureYourNotificationPreferencesAndInternalLeadTime")}
       close={close}
     >
       <div className="modal-content">
@@ -3067,9 +3091,25 @@ function SettingsModal({
             />
           </label>
         </div>
+        {isAdmin && policy && (
+          <fieldset className="settings-list" disabled={saving}>
+            <legend><strong>{uiText("Common.interface.workspaceNotificationPolicy")}</strong></legend>
+            <small>{uiText("Common.interface.mandatoryChannelsHelp")}</small>
+            <label className="setting-row">
+              <span><strong>{uiText("Common.interface.inAppNotifications")}</strong><small>{uiText("Common.interface.inAppAlwaysOn")}</small></span>
+              <input type="checkbox" checked disabled />
+            </label>
+            {(["EMAIL", "WHATSAPP"] as const).map((channel) => (
+              <label className="setting-row" key={channel}>
+                <span><strong>{uiText(channel === "EMAIL" ? "Common.interface.mandatoryEmail" : "Common.interface.mandatoryWhatsapp")}</strong></span>
+                <input type="checkbox" checked={policy.includes(channel)} onChange={(e) => togglePolicy(channel, e.target.checked)} />
+              </label>
+            ))}
+          </fieldset>
+        )}
         <div className="form-info">
           <Settings size={17} />
-           {uiText("Common.interface.notificationPreferencesAreSavedToYourAccountInternalLeadTimeIsLocalToThisBrowser")} <Link href="/account">{uiText("Common.interface.manageNotificationChannels")}</Link>
+           {uiText("Common.interface.notificationPreferencesAndLeadTimeAreSavedToYourAccount")} <Link href="/account">{uiText("Common.interface.manageNotificationChannels")}</Link>
         </div>
         <div className="modal-actions">
           <button className="button secondary" disabled={saving} onClick={close}>
@@ -3976,6 +4016,7 @@ function ProgrammesView({
           }
         />
         <p className="notice info">{uiText("Common.interface.theseAreOperationalRecordsNotAccountingPaymentsOrAttendanceSystemsOwnerAndValueFieldsAreDescriptiveText")} <Link href="/dashboard?view=csr">{uiText("Common.interface.manageCSRInCSRPartners")}</Link>{uiText("Common.interface.existingGenericCSRRecordsAreRetainedForReferenceOnly")}</p>
+        {(tab==="ALL"||tab==="DONOR")&&<p className="notice info">{uiText("Common.interface.donationRegisterPointer")}</p>}
         <div className="toolbar"><label className="search-box"><Search size={16}/><input aria-label={uiText("Common.interface.searchImpactRecords")} value={query} onChange={event=>setQuery(event.target.value)} placeholder={uiText("Common.interface.searchImpactRecordsLabel")}/></label><label>{uiText("Common.interface.statusFilter")}<select aria-label={uiText("Common.interface.impactStatusFilter")} value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}><option value="">{uiText("Reports.allStatuses")}</option>{Array.from(new Set(impactItems.map(item=>item.status))).sort().map(status=><option key={status} value={status}>{localizedStatus(status, uiText)}</option>)}</select></label><button className="button secondary" disabled={refreshing} onClick={async()=>{setRefreshing(true);setRefreshError("");try{await onRefresh();}catch(reason){setRefreshError(localizedError(reason, uiText, uiText("Common.interface.couldNotRefreshRecords")));}finally{setRefreshing(false);}}}>{uiText("Common.interface.refreshRecords")}</button></div>
         {refreshing&&<p role="status">{uiText("Common.interface.loadingRecords")}</p>}{refreshError&&<p className="form-error" role="alert">{refreshError}</p>}
         <div className="module-metrics">

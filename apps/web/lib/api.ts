@@ -1,4 +1,5 @@
 import { apiRequest } from "./http";
+import type { AccessProfile } from "./access";
 import type { AiConversation, AiMessage, AssistantAnswer, AuditEvent, Compliance, ComplianceComment, ComplianceDefinition, ComplianceDocument, ComplianceTask, DocumentVersion, EligibleAssignee, IntegrationConnection, LocalizationSettings, Membership, Notification, NotificationPreference, Organization, OrganizationAccess, PortfolioRecord, Subscription, TaskAttachment, TaskComment, TenantLocale, TranslationOverride, UserPreference } from "./types";
 
 export type ComplianceCreateInput = Pick<
@@ -86,7 +87,13 @@ export const loadLocalizationSettings = () => apiRequest<LocalizationSettings>("
 export const updateLocalizationPreference = (payload: { locale: string | null; timezone: string; time_format: "12h" | "24h" }) => apiRequest<UserPreference>("/localization/preferences", "PATCH", payload);
 export const loadNotificationPreference = () => apiRequest<NotificationPreference>("/notification-preferences");
 export const updateNotificationPreference = (payload: Partial<Omit<NotificationPreference, "user_id" | "updated_at">>) => apiRequest<NotificationPreference>("/notification-preferences", "PATCH", payload);
+export const loadNotificationPolicy = () => apiRequest<{ mandatory_channels: string[] }>("/admin/notification-policy");
+export const saveNotificationPolicy = (mandatory_channels: string[]) => apiRequest<{ mandatory_channels: string[] }>("/admin/notification-policy", "PUT", { mandatory_channels });
 export const updateTenantLocales = (payload: Array<Pick<TenantLocale, "locale_code" | "display_name" | "enabled" | "is_default" | "sort_order">>) => apiRequest<TenantLocale[]>("/localization/locales", "PUT", payload);
 export const loadTranslationOverrides = (locale?: string) => apiRequest<TranslationOverride[]>(`/localization/overrides${locale ? `?locale_code=${encodeURIComponent(locale)}` : ""}`);
 export const saveTranslationOverride = (payload: { locale_code: string; translation_key: string; translation_value: string }) => apiRequest<TranslationOverride>("/localization/overrides", "PUT", payload);
 export const deleteTranslationOverride = (id: string) => apiRequest<void>(`/localization/overrides/${id}`, "DELETE");
+
+export function loadAccessProfile() {
+  return apiRequest<AccessProfile>("/me/access");
+}

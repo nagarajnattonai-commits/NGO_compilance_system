@@ -24,7 +24,7 @@ from .production_security import limit_expensive
 router = APIRouter(prefix="/api/v1/imports", tags=["Bulk onboarding imports"])
 DB = Annotated[Session, Depends(get_db)]
 Tenant = Annotated[str, Depends(tenant_context)]
-ImportType = Literal["ORGANIZATIONS", "REGISTRATIONS", "INVITATIONS", "TASK_ASSIGNMENTS"]
+ImportType = Literal["ORGANIZATIONS", "REGISTRATIONS", "INVITATIONS", "TASK_ASSIGNMENTS", "DONATIONS"]
 
 
 class Strict(BaseModel):

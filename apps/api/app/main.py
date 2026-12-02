@@ -106,6 +106,9 @@ from .phase19_api import router as phase19_router
 from .phase20_api import router as phase20_router
 from .document_intelligence_api import router as document_intelligence_router
 from .csr_api import router as csr_router
+from .donation_api import router as donation_router
+from .access_profile import router as access_router
+from .grant_api import router as grant_router
 from .communication_api import router as communication_router
 from .mfa import router as mfa_router
 from . import process_health as _process_health  # noqa: F401 - register heartbeat table
@@ -123,6 +126,14 @@ async def lifespan(_: FastAPI):
         validate_production_schema(engine, Base.metadata)
     else:
         Base.metadata.create_all(bind=engine)
+        from .migrate_phase28 import apply as add_phase28_columns
+        add_phase28_columns(engine)  # idempotent; adds new columns to existing development databases
+        from .migrate_phase29 import apply as add_phase29_tables
+        add_phase29_tables(engine)  # idempotent; creates the donation register tables
+        from .migrate_phase31 import apply as add_phase31_columns
+        add_phase31_columns(engine)
+        from .migrate_phase32 import apply as add_phase32_tables
+        add_phase32_tables(engine)
         with SessionLocal() as db:
             seed_demo_data(db)
     yield
@@ -174,6 +185,9 @@ app.include_router(phase19_router)
 app.include_router(phase20_router)
 app.include_router(document_intelligence_router)
 app.include_router(csr_router)
+app.include_router(donation_router)
+app.include_router(access_router)
+app.include_router(grant_router)
 app.include_router(communication_router)
 app.include_router(mfa_router)
 app.add_middleware(DocumentUploadLimit)

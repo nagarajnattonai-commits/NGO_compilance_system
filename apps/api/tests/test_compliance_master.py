@@ -34,11 +34,16 @@ def platform_client(monkeypatch):
         yield client
 
 
+# Kept relative to today: a fixed date eventually lands on the reminder day (deadline - 7) and
+# makes the reminder and evidence-expiry assertions depend on the calendar.
+SAMPLE_DEADLINE = (date.today() + timedelta(days=60)).isoformat()
+
+
 def config(category_id="sample-category"):
     return TemplateConfiguration.model_validate({
         "name": "Sample governance review", "category_id": category_id, "jurisdiction": "Sample jurisdiction",
         "internal_notes": "Platform-only notes", "applicability": {"match_all": True},
-        "deadline": {"fixed_date": "2026-11-30", "internal_lead_days": 15},
+        "deadline": {"fixed_date": SAMPLE_DEADLINE, "internal_lead_days": 15},
         "workflow": {"stages": [{"id": "start", "state": "NOT_STARTED"}, {"id": "work", "state": "IN_PROGRESS"}, {"id": "done", "state": "COMPLETED"}],
             "transitions": [{"from_state": "NOT_STARTED", "to_state": "IN_PROGRESS", "allowed_roles": ["TENANT_ADMIN"]},
                 {"from_state": "IN_PROGRESS", "to_state": "COMPLETED", "allowed_roles": ["TENANT_ADMIN"], "required_approval": True}]},
@@ -131,7 +136,7 @@ def test_runtime_snapshot_tasks_documents_reminders_and_tenant_boundary(monkeypa
         row = publish(client, create(client))
         assert "internal_notes" not in client.get("/api/v1/compliance-templates").json()[0]["configuration"]
         preview = client.post(f"/api/v1/admin/compliance-templates/{row['id']}/test-applicability", json={"organization_id": "org-udaan", "as_of": "2026-10-01"})
-        assert preview.status_code == 200 and preview.json()["schedule"]["statutory_deadline"] == "2026-11-30"
+        assert preview.status_code == 200 and preview.json()["schedule"]["statutory_deadline"] == SAMPLE_DEADLINE
         generated = client.post("/api/v1/organizations/org-udaan/generate-plan").json()
         instance = next(item for item in generated if item["code"] == "SAMPLE-GOV")
         assert instance["owner_name"] == "Master Admin"
