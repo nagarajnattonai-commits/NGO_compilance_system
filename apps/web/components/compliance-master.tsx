@@ -7,6 +7,7 @@ import { apiRequest } from "@/lib/http";
 import { actOnTemplate, templatePath, type ComplianceCategory, type ComplianceTemplate, type TemplateList } from "@/lib/compliance-master";
 import { formatDateTime, formatNumber } from "@/i18n/format";
 import ComplianceMasterShell from "./compliance-master-shell";
+import LoadingState from "./loading-state";
 
 export const frequencies = ["ONE_TIME", "MONTHLY", "QUARTERLY", "HALF_YEARLY", "ANNUAL", "CUSTOM", "EVENT_BASED"];
 export const templateStatuses = ["DRAFT", "UNDER_REVIEW", "APPROVED", "PUBLISHED", "ARCHIVED"];
@@ -101,7 +102,7 @@ export default function ComplianceMaster() {
           </div></details>
         </td></tr>)}
     </tbody></table></div>
-      {loading && <p role="status">{t("loading")}</p>}
+      {loading && <LoadingState label={t("loading")} />}
       {!loading && !data?.items.length && <div className="master-empty"><h2>{t("empty")}</h2><p>{t("emptyDescription")}</p></div>}
       <div className="master-pagination"><span>{t("results", { count: data?.total || 0 })}</span><button className="button secondary" disabled={page === 1 || loading} onClick={() => setPage(page - 1)}>{t("previous")}</button><span>{formatNumber(page, locale)}</span><button className="button secondary" disabled={loading || page * 20 >= (data?.total || 0)} onClick={() => setPage(page + 1)}>{t("next")}</button></div>
     </section>

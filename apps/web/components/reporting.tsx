@@ -11,6 +11,8 @@ import SavedRegisterViews, { requireCompatibleFilters } from "./saved-register-v
 import type { Organization } from "@/lib/types";
 import { activeLocale, formatPercentage, formatShortDate } from "@/i18n/format";
 import { ColumnChart, DonutChart, TrendChart, monthLabel, toneFor, type Tone } from "./charts";
+import LoadingState from "./loading-state";
+import { SortHeader, useSortable } from "./sortable";
 
 const priorities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
 const horizons = [7, 30, 60, 90] as const;
@@ -76,6 +78,20 @@ type ReportRow = {
   filing: { reference: string; proof_type: string; channel: string; filed_at: string | null; filed_by: string; proof_name: string | null; proof_version: number | null } | null;
   completion: { status: string; progress: number; completed: boolean };
   audit_timeline: Array<{ action: string; actor: string; summary: string; occurred_at: string }>;
+};
+
+type Deadline = Analytics["upcoming_deadlines"][number];
+const EMPTY_DEADLINES: Deadline[] = [];
+const EMPTY_SUMMARIES: OrganizationSummary[] = [];
+const PRIORITY_RANK: Record<string, number> = { LOW: 1, MEDIUM: 2, HIGH: 3, CRITICAL: 4 };
+const DEADLINE_SORT: Record<string, (row: Deadline) => string | number> = {
+  compliance: (row) => `${row.code} ${row.compliance}`, organization: (row) => row.organization_name, owner: (row) => row.owner,
+  deadline: (row) => row.due_date, days: (row) => row.days_remaining, status: (row) => row.status, priority: (row) => PRIORITY_RANK[row.priority] ?? 0,
+};
+const ORGANIZATION_SORT: Record<string, (row: OrganizationSummary) => string | number> = {
+  organization: (row) => row.organization_name, total: (row) => row.total_applicable, completed: (row) => row.completed, pending: (row) => row.pending,
+  overdue: (row) => row.overdue, upcoming: (row) => row.upcoming, rate: (row) => row.completion_percentage, tasks: (row) => row.task_completion_percentage,
+  expiring: (row) => row.documents_expiring,
 };
 
 function queryString(filters: FilterValues, horizon?: number) {
@@ -156,9 +172,11 @@ export function ManagementDashboard({
     });
     return () => { current = false; };
   }, [organizationId, horizon, t]);
+  const deadlineSort = useSortable(data?.upcoming_deadlines ?? EMPTY_DEADLINES, DEADLINE_SORT);
+  const organizationSort = useSortable(data?.organization_summaries ?? EMPTY_SUMMARIES, ORGANIZATION_SORT);
 
   if (error) return <div className="report-error" role="alert">{error}</div>;
-  if (!data) return <div className="report-loading" aria-busy="true">{t("loading")}</div>;
+  if (!data) return <LoadingState label={t("loading")} variant="dashboard" />;
   const summary = data.summary;
   const metrics: Array<[string, number | string]> = [
     ["totalCompliances", summary.total], ["completed", summary.completed],
@@ -193,8 +211,8 @@ export function ManagementDashboard({
         </div>
         {data.upcoming_deadlines.length ? (
           <div className="report-table-scroll"><table className="report-table">
-            <thead><tr><th>{t("compliance")}</th><th>{t("organization")}</th><th>{t("owner")}</th><th>{t("deadline")}</th><th>{t("daysRemaining")}</th><th>{t("status")}</th><th>{t("priority")}</th></tr></thead>
-            <tbody>{data.upcoming_deadlines.map((item) => (
+            <thead><tr>{([["compliance", t("compliance")], ["organization", t("organization")], ["owner", t("owner")], ["deadline", t("deadline")], ["days", t("daysRemaining")], ["status", t("status")], ["priority", t("priority")]] as const).map(([column, label]) => <SortHeader key={column} column={column} label={label} sort={deadlineSort.sort} onSort={deadlineSort.toggle} />)}</tr></thead>
+            <tbody>{deadlineSort.rows.map((item) => (
               <tr key={item.compliance_id}>
                 <td><button className="report-record-link" type="button" onClick={() => onSelectCompliance(item.compliance_id)}>{item.code} · {item.compliance}</button></td>
                 <td><Link href={`/organizations/${item.organization_id}`}>{item.organization_name}</Link></td>
@@ -227,8 +245,8 @@ export function ManagementDashboard({
       <section className="card report-organization-panel">
         <h2>{t("organizationPerformance")}</h2>
         <div className="report-table-scroll"><table className="report-table">
-          <thead><tr><th>{t("organization")}</th><th>{t("totalApplicable")}</th><th>{t("metrics.completed")}</th><th>{t("pending")}</th><th>{t("metrics.overdue")}</th><th>{t("metrics.upcoming")}</th><th>{t("completionRate")}</th><th>{t("taskCompletion")}</th><th>{t("metrics.documentsExpiring")}</th></tr></thead>
-          <tbody>{data.organization_summaries.map((item) => (
+          <thead><tr>{([["organization", t("organization")], ["total", t("totalApplicable")], ["completed", t("metrics.completed")], ["pending", t("pending")], ["overdue", t("metrics.overdue")], ["upcoming", t("metrics.upcoming")], ["rate", t("completionRate")], ["tasks", t("taskCompletion")], ["expiring", t("metrics.documentsExpiring")]] as const).map(([column, label]) => <SortHeader key={column} column={column} label={label} sort={organizationSort.sort} onSort={organizationSort.toggle} />)}</tr></thead>
+          <tbody>{organizationSort.rows.map((item) => (
             <tr key={item.organization_id}>
               <td><Link href={`/organizations/${item.organization_id}`}>{item.organization_name}</Link></td>
               <td>{item.total_applicable}</td><td>{item.completed}</td><td>{item.pending}</td><td>{item.overdue}</td><td>{item.upcoming}</td>
@@ -337,7 +355,7 @@ export function ManagementReports({
         <label>{t("dateTo")}<input type="date" value={filters.date_to} onChange={(event) => updateFilter("date_to", event.target.value)} /></label>
       </section>
       {error && <div className="report-error" role="alert">{error}</div>}
-      {loading && <div className="report-loading" aria-busy="true">{t("loading")}</div>}
+      {loading && <LoadingState label={t("loading")} variant="dashboard" />}
       {analytics && <>
         <div className="report-metrics report-summary-metrics">
           <article className="report-metric"><span>{t("metrics.totalCompliances")}</span><strong>{analytics.summary.total}</strong></article>
