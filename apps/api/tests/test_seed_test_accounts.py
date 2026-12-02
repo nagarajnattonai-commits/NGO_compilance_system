@@ -60,3 +60,19 @@ def test_seed_creates_every_account_type_and_test_organization(tmp_path, monkeyp
     monkeypatch.setenv("APP_ENV", "production")
     with pytest.raises(SystemExit):
         run(output, reset=False)
+
+
+def test_seed_runs_on_a_brand_new_database_in_a_fresh_process(tmp_path):
+    """First run on a new computer: the seed runs before the API ever started, so it must create every table itself."""
+    import os
+    import subprocess
+    import sys
+
+    database = tmp_path / "fresh.db"
+    output = tmp_path / "accounts.txt"
+    environment = {**os.environ, "APP_ENV": "development", "DATABASE_URL": f"sqlite:///{database}",
+                   "PLATFORM_ADMIN_EMAILS": "operator@setu.test"}
+    result = subprocess.run([sys.executable, "-m", "app.seed_test_accounts", "--output", str(output)],
+                            cwd=Path(__file__).resolve().parents[1], env=environment, capture_output=True, text=True, timeout=240)
+    assert result.returncode == 0, result.stderr[-2000:]
+    assert set(credentials(output)) == {key for key, *_ in ACCOUNTS}

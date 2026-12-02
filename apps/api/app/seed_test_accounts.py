@@ -215,6 +215,8 @@ def ensure_csr(db, admin: User, csr_user: User) -> None:
 
 def run(output: Path, reset: bool) -> list[tuple[str, str, str | None, str]]:
     refuse_production()
+    # Load every model the API registers so a brand-new database gets all its tables.
+    from . import main  # noqa: F401
     Base.metadata.create_all(engine)
     from .migrate_phase28 import apply as phase28
     from .migrate_phase29 import apply as phase29
