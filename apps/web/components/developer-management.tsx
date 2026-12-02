@@ -5,6 +5,7 @@ import IntegrationShell from "./integration-shell";
 import { formatDateTime } from "@/i18n/format";
 import { apiRequest, ApiError } from "@/lib/http";
 import type { APIKey, Application, Webhook, IntegrationAccess, IntegrationOrganization } from "@/lib/integrations";
+import LoadingState from "./loading-state";
 
 type Delivery={id:string;event_id:string;event_type:string;status:string;attempt_count:number;error_code:string;response_status:number|null;last_attempt_at:string|null};
 type Usage={requests_today:number;items:Array<{id:string;route:string;status:number;duration_ms:number;created_at:string}>};
@@ -47,7 +48,7 @@ export default function DeveloperManagement({section="applications",platform=fal
  const createAllowed=!platform&&(section==="webhooks"?can("integrations.webhooks.manage")&&access?.entitlements.custom_webhooks&&access.secret_store_writable:can("api_keys.create")&&access?.entitlements.public_api);
  return <IntegrationShell scope={platform?"platform":"tenant"} developer={!platform||section!=="webhooks"} permissions={access?.permissions}><h1>{t(platform?"title":"developers")} · {t("sections."+(section==="api-keys"?"apiKeys":section))}</h1><p>{t(platform?"platformWebhookHelp":"developerHelp")}</p>
  {error&&<div role="alert">{error}<button className="button secondary" onClick={()=>void load()}>{t("retry")}</button></div>}{message&&<p role="status">{message}</p>}
- {loading?<p role="status">{t("loading")}</p>:allowed&&<>
+ {loading?<LoadingState label={t("loading")} />:allowed&&<>
  {once&&<section className="secret-once" aria-label={t("oneTimeSecret")}><h2>{t("oneTimeSecret")}</h2><p>{t("oneTimeHelp")}</p><code>{once}</code><div className="integration-actions"><button className="button" onClick={()=>void copy()}>{t("copy")}</button><button className="button secondary" onClick={()=>setOnce("")}>{t("dismiss")}</button></div></section>}
  {["applications","api-keys","webhooks"].includes(section)&&createAllowed&&<button className="button" disabled={busy||section==="api-keys"&&!applications.length} onClick={()=>{setEditing(true);setOnce("");setName("");}}>{t(section==="applications"?"addApplication":section==="api-keys"?"createKey":"addWebhook")}</button>}
  {!platform&&section!=="webhooks"&&!access?.entitlements.public_api&&<p>{t("apiDisabled")}</p>}

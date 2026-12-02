@@ -8,6 +8,7 @@ import { apiRequest, ApiError } from "@/lib/http";
 import IntegrationShell from "./integration-shell";
 import DeveloperManagement from "./developer-management";
 import { connectionStates, type CalendarConnectionStatus, type Connection, type Provider, type IntegrationAccess, type IntegrationScope, type OperationLog, type TenantIntegration, type IntegrationOrganization, type NotificationDeliveryOperation } from "@/lib/integrations";
+import LoadingState from "./loading-state";
 
 function CalendarConnectionControls({connection,manageable,onChanged}:{connection:Connection;manageable:boolean;onChanged:()=>Promise<void>}) {
   const uiText = useTranslations();
@@ -75,7 +76,7 @@ export default function IntegrationManagement({scope,section="connections"}:{sco
  if(section==="webhooks")return <DeveloperManagement section="webhooks" platform={scope==="platform"}/>;
  return <IntegrationShell scope={scope} permissions={access?.permissions}><h1>{t("title")} · {t("sections."+section)}</h1><p>{t(scope==="platform"?"platformHelp":"tenantHelp")}</p>
  {error&&<div role="alert">{error}<button className="button secondary" onClick={()=>void load()}>{t("retry")}</button></div>}{message&&<p role="status">{message}</p>}
- {loading?<p role="status">{t("loading")}</p>:access&&(scope!=="platform"||access.platform_allowed)&&can("integrations."+scope+".view")&&<>
+ {loading?<LoadingState label={t("loading")} />:access&&(scope!=="platform"||access.platform_allowed)&&can("integrations."+scope+".view")&&<>
  {section==="health"&&<section><p>{t("healthRecorded")}</p><div className="integration-grid">{Object.entries(summary).map(([key,count])=><article className="integration-card" key={key}><h2>{t("healthStates."+key)}</h2><p>{count}</p></article>)}</div><h2>{t("metricsToday")}</h2><div className="integration-grid">{metrics.map(row=><article className="integration-card" key={row.status}><h3>{t("deliveryStates."+row.status)}</h3><p>{t("operationsCount")}: {row.count}</p><p>{t("averageLatency")}: {row.average_duration_ms} ms</p></article>)}</div></section>}
  {(section==="connections"||section==="credentials"||section==="health")&&<div className="integration-toolbar">
  {manageable&&section==="connections"&&<button className="button" disabled={busy||!providers.some(p=>p.enabled)} onClick={()=>open("new")}>{t("addConnection")}</button>}

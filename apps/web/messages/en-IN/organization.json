@@ -5,7 +5,7 @@
     "setupHelp": "This measures setup progress, not legal compliance health.",
     "missing": "Missing required setup facts",
     "nextAction": "Recommended next section",
-    "loading": "Loading organization profile?",
+    "loading": "Loading organization profile…",
     "save": "Save",
     "cancel": "Cancel",
     "edit": "Edit profile",

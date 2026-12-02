@@ -2,7 +2,7 @@
   "Runtime": {
     "title": "Compliance detail",
     "open": "Open complete compliance detail",
-    "loading": "Loading compliance runtime?",
+    "loading": "Loading compliance runtime…",
     "retry": "Retry",
     "error": "Unable to complete this action. Please retry.",
     "organization": "Organization",

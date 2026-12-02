@@ -10,6 +10,7 @@ import { formatDateTime, formatShortDate } from "@/i18n/format";
 import ComplianceMasterShell from "./compliance-master-shell";
 import ComplianceMasterSortable from "./compliance-master-sortable";
 import { frequencies, risks } from "./compliance-master";
+import LoadingState from "./loading-state";
 
 const steps = ["basic", "applicability", "schedule", "workflow", "checklist", "documents", "responsibility", "reminders", "risk", "localization", "review"];
 const deadlineStrategies = ["FIXED_DATE", "PERIOD_END_PLUS_DAYS", "EVENT_DATE_PLUS_DAYS", "CERTIFICATE_EXPIRY_MINUS_DAYS", "FINANCIAL_YEAR_END_PLUS_DAYS"];
@@ -124,7 +125,7 @@ export default function ComplianceTemplateBuilder({ id }: { id?: string }) {
     <p className="master-policy">{t("policy")}</p>
     {notice && <p className="auth-alert" role="status">{t(notice)}</p>}
     {error && <div className="auth-alert error" role="alert"><p>{t(error)}</p>{detail && <details><summary>{t("details")}</summary><p>{detail}</p></details>}{error === "failed" && <button onClick={() => void refresh()}>{t("retry")}</button>}</div>}
-    {loading ? <p role="status">{t("loading")}</p> : <div className="master-builder-layout">
+    {loading ? <LoadingState label={t("loading")} /> : <div className="master-builder-layout">
       <nav className="master-step-nav" aria-label={t("steps")}>
         <label className="master-mobile-step">{t("steps")}<select aria-label={t("steps")} value={step} onChange={(e) => setStep(Number(e.target.value))}>{steps.map((key, index) => <option key={key} value={index}>{index + 1}. {t(`stepsList.${key}`)}</option>)}</select></label>
         <ol>{steps.map((key, index) => <li key={key}><button aria-current={step === index ? "step" : undefined} onClick={() => setStep(index)}><span>{index + 1}</span>{t(`stepsList.${key}`)}</button></li>)}</ol>

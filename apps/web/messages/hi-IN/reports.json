@@ -6,6 +6,7 @@
     "completionRate": "पूर्णता दर",
     "riskSummary": "जोखिम सारांश",
     "statusBreakdown": "स्थिति विभाजन",
+    "chartTotal": "कुल",
     "organizationPerformance": "संगठन प्रदर्शन",
     "exportCsv": "CSV निर्यात करें",
     "generatedOn": "{date} को तैयार",

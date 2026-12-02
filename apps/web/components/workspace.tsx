@@ -391,6 +391,16 @@ export default function ComplianceApp({
   );
   const unread = notifications.filter((item) => !item.is_read).length;
 
+  const visibleNav = nav
+    .filter(
+      (item) => platformAdmin ? item.id === "administration" :
+        item.id === "portfolio" ? organizations.length > 1 :
+        item.id === "csr" ? subscription?.feature_access?.csr_partner_management === true :
+          !["operations", "administration", "localization", "whiteLabel"].includes(item.id) || user.role === "ADMIN",
+    )
+    .filter((item) => platformAdmin || personaAllows(access, item.id));
+  const bottomNav = visibleNav.slice(0, 4);
+
   function go(next: View) {
     if (!platformAdmin && !personaAllows(access, next)) return;
     if (view === "whiteLabel" && brandDirty && !window.confirm(tBrand("unsavedConfirm"))) return;
@@ -517,14 +527,7 @@ export default function ComplianceApp({
           </div>
           <p className="nav-label">{tCommon("mainNavigation")}</p>
           <nav aria-label={tCommon("mainNavigation")}>
-            {nav
-              .filter(
-                (item) => platformAdmin ? item.id === "administration" :
-                  item.id === "portfolio" ? organizations.length > 1 :
-                  item.id === "csr" ? subscription?.feature_access?.csr_partner_management === true :
-                    !["operations", "administration", "localization", "whiteLabel"].includes(item.id) || user.role === "ADMIN",
-              )
-              .filter((item) => platformAdmin || personaAllows(access, item.id))
+            {visibleNav
               .map(({ id, labelKey, icon: Icon }) => (
                 <button
                   key={id}
@@ -605,8 +608,22 @@ export default function ComplianceApp({
             onClick={() => setMobileMenu(false)}
           />
         )}
+        <nav className="bottom-nav" aria-label={tCommon("mainNavigation")}>
+          {bottomNav.map(({ id, labelKey, icon: Icon }) => (
+            <button key={id} type="button" className={view === id ? "active" : ""} aria-current={view === id ? "page" : undefined} onClick={() => go(id)}>
+              <Icon size={20} aria-hidden="true" />
+              <span>{tCommon(`nav.${labelKey}`)}</span>
+              {id === "tasks" && scopedTasks.some((t) => t.status !== "DONE") && <em>{scopedTasks.filter((t) => t.status !== "DONE").length}</em>}
+            </button>
+          ))}
+          {visibleNav.length > bottomNav.length && (
+            <button type="button" className={bottomNav.some((item) => item.id === view) ? "" : "active"} aria-expanded={mobileMenu} onClick={() => setMobileMenu(true)}>
+              <Menu size={20} aria-hidden="true" />
+              <span>{uiText("Marketing.navigation.more")}</span>
+            </button>
+          )}
+        </nav>
         <main className="main">
-          {!platformAdmin && <OnboardingBanner canManage={user.role==="ADMIN"}/>}
           <header className="topbar">
             <button
               className="menu-button"
@@ -720,6 +737,7 @@ export default function ComplianceApp({
             </div>
           </header>
 
+          {!platformAdmin && <OnboardingBanner canManage={user.role==="ADMIN"}/>}
           {user.role === "VIEWER" && (
             <div className="readonly-banner">{tCommon("readOnly")}</div>
           )}

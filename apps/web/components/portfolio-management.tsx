@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { apiRequest } from "@/lib/http";
 import { formatShortDate } from "@/i18n/format";
 import type { Membership, Organization } from "@/lib/types";
+import LoadingState from "./loading-state";
 
 type Summary = Record<string, number>;
 type Workload = { assignee_user_id: string | null; assignee: string; open_tasks: number; overdue_tasks: number; due_this_week: number; organizations: number };
@@ -107,7 +108,7 @@ export default function PortfolioManagement({
   }
 
   if (error && !dashboard) return <div className="report-error" role="alert">{error}</div>;
-  if (!dashboard || !clients || !tasks || !deadlines) return <div className="report-loading" aria-busy="true">{t("loading")}</div>;
+  if (!dashboard || !clients || !tasks || !deadlines) return <LoadingState label={t("loading")} variant="dashboard" />;
   const metrics: Array<[string, number]> = [
     ["organizations", dashboard.summary.organizations || 0], ["activeCompliances", dashboard.summary.active_compliances || 0],
     ["overdue", dashboard.summary.overdue || 0], ["incompleteTasks", dashboard.summary.incomplete_tasks || 0],

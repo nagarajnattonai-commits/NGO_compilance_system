@@ -2,7 +2,7 @@
 
 import { localizedError } from "@/i18n/display";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Download, FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -10,6 +10,9 @@ import { apiRequest } from "@/lib/http";
 import SavedRegisterViews, { requireCompatibleFilters } from "./saved-register-views";
 import type { Organization } from "@/lib/types";
 import { activeLocale, formatPercentage, formatShortDate } from "@/i18n/format";
+import { ColumnChart, DonutChart, TrendChart, monthLabel, toneFor, type Tone } from "./charts";
+import LoadingState from "./loading-state";
+import { SortHeader, useSortable } from "./sortable";
 
 const priorities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
 const horizons = [7, 30, 60, 90] as const;
@@ -77,6 +80,20 @@ type ReportRow = {
   audit_timeline: Array<{ action: string; actor: string; summary: string; occurred_at: string }>;
 };
 
+type Deadline = Analytics["upcoming_deadlines"][number];
+const EMPTY_DEADLINES: Deadline[] = [];
+const EMPTY_SUMMARIES: OrganizationSummary[] = [];
+const PRIORITY_RANK: Record<string, number> = { LOW: 1, MEDIUM: 2, HIGH: 3, CRITICAL: 4 };
+const DEADLINE_SORT: Record<string, (row: Deadline) => string | number> = {
+  compliance: (row) => `${row.code} ${row.compliance}`, organization: (row) => row.organization_name, owner: (row) => row.owner,
+  deadline: (row) => row.due_date, days: (row) => row.days_remaining, status: (row) => row.status, priority: (row) => PRIORITY_RANK[row.priority] ?? 0,
+};
+const ORGANIZATION_SORT: Record<string, (row: OrganizationSummary) => string | number> = {
+  organization: (row) => row.organization_name, total: (row) => row.total_applicable, completed: (row) => row.completed, pending: (row) => row.pending,
+  overdue: (row) => row.overdue, upcoming: (row) => row.upcoming, rate: (row) => row.completion_percentage, tasks: (row) => row.task_completion_percentage,
+  expiring: (row) => row.documents_expiring,
+};
+
 function queryString(filters: FilterValues, horizon?: number) {
   const params = new URLSearchParams();
   Object.entries(filters).forEach(([key, value]) => {
@@ -94,28 +111,38 @@ function statusLabel(status: string, translate: (key: string) => string) {
   }
 }
 
-function ChartPanel({ title, points }: { title: string; points: ChartPoint[] }) {
+type ChartKind = "donut" | "columns" | "trend" | "bars";
+
+function ChartPanel({ title, points, kind = "bars", tone }: { title: string; points: ChartPoint[]; kind?: ChartKind; tone?: Tone }) {
   const t = useTranslations("Reports");
   const tStatus = useTranslations("Common.status");
   const max = Math.max(1, ...points.map((point) => point.count));
+  const labelFor = (point: ChartPoint) => point.status ? statusLabel(point.status, tStatus) : point.month ? monthLabel(point.month, activeLocale()) : "";
+  const hasData = points.some((point) => point.count > 0);
+  let body: ReactNode;
+  if (!points.length || (kind !== "bars" && !hasData)) body = <p className="muted chart-empty">{t("empty")}</p>;
+  else if (kind === "donut") body = <DonutChart title={title} totalLabel={t("chartTotal")} segments={points.map((point, index) => ({ label: labelFor(point), value: point.count, tone: toneFor(point.status || "", index) }))} />;
+  else if (kind === "columns") body = <ColumnChart title={title} tone={tone} points={points.map((point) => ({ label: labelFor(point), value: point.count }))} />;
+  else if (kind === "trend") body = <TrendChart title={title} tone={tone} points={points.map((point) => ({ label: labelFor(point), value: point.count }))} />;
+  else body = (
+    <div className="report-bars">
+      {points.map((point, index) => {
+        const key = point.status || point.month || "";
+        const label = labelFor(point) || key;
+        return (
+          <div className="report-bar-row" key={`${key}-${index}`} title={`${label}: ${point.count}`}>
+            <span>{label}</span>
+            <div className="report-bar-track"><i style={{ width: `${(point.count / max) * 100}%` }} /></div>
+            <strong>{point.value || point.count}</strong>
+          </div>
+        );
+      })}
+    </div>
+  );
   return (
-    <section className="card report-chart-panel">
+    <section className={`card report-chart-panel chart-kind-${kind}`}>
       <h3>{title}</h3>
-      {points.length ? (
-        <div className="report-bars">
-          {points.map((point, index) => {
-            const key = point.status || point.month || "";
-            const label = point.status ? statusLabel(point.status, tStatus) : key;
-            return (
-              <div className="report-bar-row" key={`${key}-${index}`} title={`${label}: ${point.count}`}>
-                <span>{label}</span>
-                <div className="report-bar-track"><i style={{ width: `${(point.count / max) * 100}%` }} /></div>
-                <strong>{point.value || point.count}</strong>
-              </div>
-            );
-          })}
-        </div>
-      ) : <p className="muted">{t("empty")}</p>}
+      {body}
     </section>
   );
 }
@@ -145,9 +172,11 @@ export function ManagementDashboard({
     });
     return () => { current = false; };
   }, [organizationId, horizon, t]);
+  const deadlineSort = useSortable(data?.upcoming_deadlines ?? EMPTY_DEADLINES, DEADLINE_SORT);
+  const organizationSort = useSortable(data?.organization_summaries ?? EMPTY_SUMMARIES, ORGANIZATION_SORT);
 
   if (error) return <div className="report-error" role="alert">{error}</div>;
-  if (!data) return <div className="report-loading" aria-busy="true">{t("loading")}</div>;
+  if (!data) return <LoadingState label={t("loading")} variant="dashboard" />;
   const summary = data.summary;
   const metrics: Array<[string, number | string]> = [
     ["totalCompliances", summary.total], ["completed", summary.completed],
@@ -182,8 +211,8 @@ export function ManagementDashboard({
         </div>
         {data.upcoming_deadlines.length ? (
           <div className="report-table-scroll"><table className="report-table">
-            <thead><tr><th>{t("compliance")}</th><th>{t("organization")}</th><th>{t("owner")}</th><th>{t("deadline")}</th><th>{t("daysRemaining")}</th><th>{t("status")}</th><th>{t("priority")}</th></tr></thead>
-            <tbody>{data.upcoming_deadlines.map((item) => (
+            <thead><tr>{([["compliance", t("compliance")], ["organization", t("organization")], ["owner", t("owner")], ["deadline", t("deadline")], ["days", t("daysRemaining")], ["status", t("status")], ["priority", t("priority")]] as const).map(([column, label]) => <SortHeader key={column} column={column} label={label} sort={deadlineSort.sort} onSort={deadlineSort.toggle} />)}</tr></thead>
+            <tbody>{deadlineSort.rows.map((item) => (
               <tr key={item.compliance_id}>
                 <td><button className="report-record-link" type="button" onClick={() => onSelectCompliance(item.compliance_id)}>{item.code} · {item.compliance}</button></td>
                 <td><Link href={`/organizations/${item.organization_id}`}>{item.organization_name}</Link></td>
@@ -195,11 +224,11 @@ export function ManagementDashboard({
         ) : <p className="muted">{t("empty")}</p>}
       </section>
       <div className="report-chart-grid">
-        <ChartPanel title={t("statusBreakdown")} points={data.charts.status_distribution} />
-        <ChartPanel title={t("monthlyDeadlineTrend")} points={data.charts.monthly_deadline_trend} />
-        <ChartPanel title={t("completionTrend")} points={data.charts.completion_trend} />
-        <ChartPanel title={t("overdueTrend")} points={data.charts.overdue_trend} />
-        <ChartPanel title={t("taskStatusDistribution")} points={data.charts.task_status_distribution} />
+        <ChartPanel title={t("statusBreakdown")} points={data.charts.status_distribution} kind="donut" />
+        <ChartPanel title={t("monthlyDeadlineTrend")} points={data.charts.monthly_deadline_trend} kind="columns" tone="blue" />
+        <ChartPanel title={t("completionTrend")} points={data.charts.completion_trend} kind="trend" tone="green" />
+        <ChartPanel title={t("overdueTrend")} points={data.charts.overdue_trend} kind="trend" tone="red" />
+        <ChartPanel title={t("taskStatusDistribution")} points={data.charts.task_status_distribution} kind="donut" />
         {data.organization_summaries.length > 1 && (
           <section className="card report-chart-panel">
             <h3>{t("organizationComparison")}</h3>
@@ -216,8 +245,8 @@ export function ManagementDashboard({
       <section className="card report-organization-panel">
         <h2>{t("organizationPerformance")}</h2>
         <div className="report-table-scroll"><table className="report-table">
-          <thead><tr><th>{t("organization")}</th><th>{t("totalApplicable")}</th><th>{t("metrics.completed")}</th><th>{t("pending")}</th><th>{t("metrics.overdue")}</th><th>{t("metrics.upcoming")}</th><th>{t("completionRate")}</th><th>{t("taskCompletion")}</th><th>{t("metrics.documentsExpiring")}</th></tr></thead>
-          <tbody>{data.organization_summaries.map((item) => (
+          <thead><tr>{([["organization", t("organization")], ["total", t("totalApplicable")], ["completed", t("metrics.completed")], ["pending", t("pending")], ["overdue", t("metrics.overdue")], ["upcoming", t("metrics.upcoming")], ["rate", t("completionRate")], ["tasks", t("taskCompletion")], ["expiring", t("metrics.documentsExpiring")]] as const).map(([column, label]) => <SortHeader key={column} column={column} label={label} sort={organizationSort.sort} onSort={organizationSort.toggle} />)}</tr></thead>
+          <tbody>{organizationSort.rows.map((item) => (
             <tr key={item.organization_id}>
               <td><Link href={`/organizations/${item.organization_id}`}>{item.organization_name}</Link></td>
               <td>{item.total_applicable}</td><td>{item.completed}</td><td>{item.pending}</td><td>{item.overdue}</td><td>{item.upcoming}</td>
@@ -326,7 +355,7 @@ export function ManagementReports({
         <label>{t("dateTo")}<input type="date" value={filters.date_to} onChange={(event) => updateFilter("date_to", event.target.value)} /></label>
       </section>
       {error && <div className="report-error" role="alert">{error}</div>}
-      {loading && <div className="report-loading" aria-busy="true">{t("loading")}</div>}
+      {loading && <LoadingState label={t("loading")} variant="dashboard" />}
       {analytics && <>
         <div className="report-metrics report-summary-metrics">
           <article className="report-metric"><span>{t("metrics.totalCompliances")}</span><strong>{analytics.summary.total}</strong></article>
@@ -335,11 +364,11 @@ export function ManagementReports({
           <article className="report-metric"><span>{t("metrics.overdue")}</span><strong>{analytics.summary.overdue}</strong></article>
         </div>
         <div className="report-chart-grid">
-          <ChartPanel title={t("statusBreakdown")} points={analytics.charts.status_distribution} />
-          <ChartPanel title={t("monthlyDeadlineTrend")} points={analytics.charts.monthly_deadline_trend} />
-          <ChartPanel title={t("completionTrend")} points={analytics.charts.completion_trend} />
-          <ChartPanel title={t("overdueTrend")} points={analytics.charts.overdue_trend} />
-          <ChartPanel title={t("taskStatusDistribution")} points={analytics.charts.task_status_distribution} />
+          <ChartPanel title={t("statusBreakdown")} points={analytics.charts.status_distribution} kind="donut" />
+          <ChartPanel title={t("monthlyDeadlineTrend")} points={analytics.charts.monthly_deadline_trend} kind="columns" tone="blue" />
+          <ChartPanel title={t("completionTrend")} points={analytics.charts.completion_trend} kind="trend" tone="green" />
+          <ChartPanel title={t("overdueTrend")} points={analytics.charts.overdue_trend} kind="trend" tone="red" />
+          <ChartPanel title={t("taskStatusDistribution")} points={analytics.charts.task_status_distribution} kind="donut" />
           {analytics.organization_summaries.length > 1 && <ChartPanel title={t("organizationComparison")} points={analytics.organization_summaries.map((item) => ({ status: item.organization_name, count: item.completion_percentage, value: formatPercentage(item.completion_percentage / 100) }))} />}
         </div>
         <section className="card report-detail-panel">

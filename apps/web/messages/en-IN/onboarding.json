@@ -29,7 +29,7 @@
     "deadlineRequired": "An applicable template needs event or certificate deadline facts before generation. Save your progress and add those facts.",
     "empty": "No records yet. Optional sections can be completed later.",
     "saved": "Progress saved",
-    "loading": "Loading setup progress?",
+    "loading": "Loading setup progress…",
     "error": "Unable to save setup. Your entered information is preserved. Please retry.",
     "completed": "Setup is complete",
     "dashboard": "Go to dashboard",

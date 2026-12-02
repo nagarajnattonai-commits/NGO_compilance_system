@@ -71,6 +71,7 @@ import { supportedLocales } from "@/i18n/config";
 import { formatDateTime } from "@/i18n/format";
 import { apiRequest } from "@/lib/http";
 import BrandAssetUploader from "./brand-asset-uploader";
+import LoadingState from "./loading-state";
 
 const tabs = [
   "brand",
@@ -488,7 +489,7 @@ export default function WhiteLabelSettings({
         {error ? (
           <p role="alert">{error}</p>
         ) : (
-          <p role="status">{t("loading")}</p>
+          <LoadingState label={t("loading")} />
         )}
       </div>
     );
