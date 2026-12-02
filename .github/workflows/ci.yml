@@ -76,6 +76,7 @@ jobs:
           POSTGRES_PASSWORD: ci-only-password
           BRAND_S3_BUCKET: ci-private-brand-assets
           DOCUMENT_S3_BUCKET: ci-private-documents
+          SETU_FIELD_ENCRYPTION_KEY: Y2ktb25seS1maWVsZC1lbmNyeXB0aW9uLWtleS0wMDA=
         run: |
           docker compose config --quiet
           docker compose -f deploy/compose.white-label.yml config --quiet
